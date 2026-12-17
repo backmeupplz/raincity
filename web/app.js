@@ -234,29 +234,77 @@ function closeSearch(rerender) {
 
 // ---------- map (loaded on first use) ----------
 
-let map, mapReady, meMarker, maplibre;
+// M is the map adapter: {me(lngLat), jump(lngLat, zoom), focus(lngLat), resize()}.
+// MapLibre (vector, WebGL) when the browser has WebGL; Leaflet + raster tiles otherwise
+// (LibreWolf and other hardened browsers turn WebGL off).
+let M, mapReady;
 const MAPLIBRE = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl";
+const LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/leaflet";
 const dark = matchMedia("(prefers-color-scheme: dark)");
 
+const loadCss = (href) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.append(l); };
+const loadJs = (src) => new Promise((ok, err) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = err; document.head.append(s); });
+const hasWebGL = () => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; } };
+const colors = () => { const c = getComputedStyle(document.documentElement); return Object.fromEntries(["ink", "accent", "surface"].map((k) => [k, c.getPropertyValue(`--${k}`).trim()])); };
+const openStop = (id) => go(`/s/${encodeURIComponent(id)}`);
+
 function ensureMap() {
-  if (mapReady) { map?.resize(); return mapReady; }
+  if (mapReady) { M?.resize(); return mapReady; }
   mapReady = (async () => {
-    const css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = `${MAPLIBRE}.css`;
-    document.head.append(css);
-    await new Promise((ok, err) => { const s = document.createElement("script"); s.src = `${MAPLIBRE}.js`; s.onload = ok; s.onerror = err; document.head.append(s); });
-    maplibre = window.maplibregl;
-    map = new maplibre.Map({
+    const stops = api("/api/stops");
+    M = hasWebGL() ? await vectorMap(stops) : await rasterMap(stops);
+    mapMe(); mapNearby();
+    if (S.stop?.stop) mapFocus(S.stop.stop);
+  })().catch(() => { $("#map").innerHTML = '<div class="empty">The map couldn’t load. Search still works.</div>'; });
+  return mapReady;
+}
+
+async function rasterMap(stopsP) {
+  loadCss(`${LEAFLET}.css`);
+  await loadJs(`${LEAFLET}.js`);
+  const L = window.L, { ink, accent, surface } = colors();
+  const ll = ([lon, lat]) => [lat, lon];
+  const m = L.map("map", { zoomControl: false, preferCanvas: true }).setView(ll(S.loc || DOWNTOWN), S.loc ? 15 : 13);
+  L.control.zoom({ position: "bottomright" }).addTo(m);
+  // ponytail: OSM's own tiles, fine for this low-volume fallback; move to a hosted raster source if it gets traffic.
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
+  const r = L.canvas({ padding: 0.3 }), bus = L.layerGroup(), rail = L.layerGroup().addTo(m);
+  for (const [id, name, lat, lon, kind] of (await stopsP).stops) {
+    const b = kind === "bus";
+    const mk = L.circleMarker([lat, lon], { renderer: r, radius: b ? 4 : 7, weight: b ? 1.5 : 3, color: b ? surface : accent, fillColor: b ? ink : surface, fillOpacity: 1 });
+    mk.on("click", () => openStop(id));
+    if (!b) mk.bindTooltip(name, { direction: "bottom", offset: [0, 8] });
+    (b ? bus : rail).addLayer(mk);
+  }
+  const sync = () => (m.getZoom() >= 15 ? bus.addTo(m) : bus.remove());
+  m.on("zoomend", sync); sync();
+  let me, sel;
+  return {
+    me(p) { me ? me.setLatLng(ll(p)) : (me = L.marker(ll(p), { icon: L.divIcon({ className: "me", iconSize: [16, 16] }), interactive: false }).addTo(m)); },
+    jump(p, z) { m.setView(ll(p), z); },
+    focus(p) {
+      sel ? sel.setLatLng(ll(p)) : (sel = L.circleMarker(ll(p), { radius: 10, weight: 3, color: surface, fillColor: accent, fillOpacity: 1, interactive: false }).addTo(m));
+      m.setView(ll(p), Math.max(m.getZoom(), 16));
+    },
+    resize() { m.invalidateSize(); },
+  };
+}
+
+async function vectorMap(stopsP) {
+  loadCss(`${MAPLIBRE}.css`);
+  await loadJs(`${MAPLIBRE}.js`);
+  const maplibre = window.maplibregl;
+  {
+    const map = new maplibre.Map({
       container: "map",
       style: `https://tiles.openfreemap.org/styles/${dark.matches ? "dark" : "positron"}`,
       center: S.loc || DOWNTOWN, zoom: S.loc ? 15 : 13, attributionControl: { compact: true },
     });
     map.addControl(new maplibre.NavigationControl({ showCompass: false }), "bottom-right");
     await new Promise((ok) => map.on("load", ok));
-    const stops = await api("/api/stops");
+    const stops = await stopsP;
     const fc = { type: "FeatureCollection", features: stops.stops.map(([id, name, lat, lon, kind]) => ({ type: "Feature", properties: { id, name, kind }, geometry: { type: "Point", coordinates: [lon, lat] } })) };
-    const css2 = getComputedStyle(document.documentElement);
-    const ink = css2.getPropertyValue("--ink").trim(), accent = css2.getPropertyValue("--accent").trim(), surface = css2.getPropertyValue("--surface").trim();
+    const { ink, accent, surface } = colors();
     map.addSource("stops", { type: "geojson", data: fc });
     map.addSource("sel", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: "bus", type: "circle", source: "stops", minzoom: 14, filter: ["==", ["get", "kind"], "bus"],
@@ -268,34 +316,33 @@ function ensureMap() {
       paint: { "text-color": ink, "text-halo-color": surface, "text-halo-width": 1.5 } });
     map.addLayer({ id: "sel", type: "circle", source: "sel", paint: { "circle-radius": 10, "circle-color": accent, "circle-stroke-color": surface, "circle-stroke-width": 3 } });
     for (const id of ["bus", "rail"]) {
-      map.on("click", id, (e) => go(`/s/${encodeURIComponent(e.features[0].properties.id)}`));
+      map.on("click", id, (e) => openStop(e.features[0].properties.id));
       map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
       map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
     }
-    mapMe(); mapNearby();
-    if (S.stop?.stop) mapFocus(S.stop.stop);
-  })().catch(() => { mapReady = null; });
-  return mapReady;
+    let me;
+    return {
+      me(p) { if (me) return me.setLngLat(p); const el = document.createElement("div"); el.className = "me"; me = new maplibre.Marker({ element: el }).setLngLat(p).addTo(map); },
+      jump(p, z) { map.jumpTo({ center: p, zoom: z }); },
+      focus(p) {
+        map.getSource("sel").setData({ type: "Feature", geometry: { type: "Point", coordinates: p } });
+        map.easeTo({ center: p, zoom: Math.max(map.getZoom(), 15.5), duration: 300 });
+      },
+      resize() { map.resize(); },
+    };
+  }
 }
 
-function mapMe() {
-  if (!map || !S.loc) return;
-  if (!meMarker) { const el = document.createElement("div"); el.className = "me"; meMarker = new maplibre.Marker({ element: el }).setLngLat(S.loc).addTo(map); }
-  else meMarker.setLngLat(S.loc);
-}
+function mapMe() { if (M && S.loc) M.me(S.loc); }
 
 let centred = false;
 function mapNearby() {
-  if (!map || !S.loc || centred || route().view === "stop") return;
+  if (!M || !S.loc || centred || route().view === "stop") return;
   centred = true;
-  map.jumpTo({ center: S.loc, zoom: 15.5 });
+  M.jump(S.loc, 15.5);
 }
 
-function mapFocus(stop) {
-  if (!map?.getSource("sel")) return;
-  map.getSource("sel").setData({ type: "Feature", geometry: { type: "Point", coordinates: [stop.lon, stop.lat] } });
-  map.easeTo({ center: [stop.lon, stop.lat], zoom: Math.max(map.getZoom(), 15.5), duration: 300 });
-}
+function mapFocus(stop) { M?.focus([stop.lon, stop.lat]); }
 
 // ---------- refresh ----------
 
