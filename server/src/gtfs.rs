@@ -506,6 +506,8 @@ impl Feed {
                 let sched = base + d.t as i64;
                 let (t, live) = match rt.trips.get(&d.trip).filter(|r| r.start_date == 0 || r.start_date == ymd(day)) {
                     Some(r) => match estimate(r, d.seq, sched) {
+                        // TransLink sometimes predicts a later trip of the same bus an hour early.
+                        Some(t) if t < sched - 15 * 60 => (sched, false),
                         Some(t) => (t, true),
                         None => continue, // cancelled, or the bus already passed this stop
                     },
