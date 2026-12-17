@@ -16,7 +16,7 @@ use std::{
     sync::{Arc, RwLock, atomic::{AtomicI64, Ordering}},
     time::{Duration, Instant},
 };
-use tower_http::{compression::CompressionLayer, services::{ServeDir, ServeFile}};
+use tower_http::{compression::CompressionLayer, services::{ServeDir, ServeFile}, set_header::SetResponseHeaderLayer};
 
 const STATIC_URL: &str = "https://gtfs-static.translink.ca/gtfs/google_transit.zip";
 const RT_URL: &str = "https://gtfsapi.translink.ca/v3/gtfsrealtime";
@@ -76,6 +76,9 @@ async fn main() {
         .route("/api/health", get(health))
         .with_state(app)
         .fallback_service(ServeDir::new(&web).fallback(ServeFile::new(format!("{web}/index.html"))))
+        // Static files revalidate (cheap 304s) so Cloudflare and browsers never keep an old app.js;
+        // the service worker is what makes repeat loads instant.
+        .layer(SetResponseHeaderLayer::if_not_present(header::CACHE_CONTROL, HeaderValue::from_static("no-cache")))
         .layer(CompressionLayer::new());
     let addr = std::env::var("LISTEN").unwrap_or_else(|_| "0.0.0.0:8080".into());
     let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
