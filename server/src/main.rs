@@ -8,7 +8,6 @@ use axum::{
     routing::get,
 };
 use chrono::Utc;
-use chrono_tz::America::Vancouver;
 use gtfs::{Feed, Realtime};
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -146,7 +145,7 @@ async fn rt_loop(app: Arc<App>, http: reqwest::Client, key: String) {
     loop {
         tokio::time::sleep(Duration::from_secs(1)).await;
         let n = now();
-        let local = Utc::now().with_timezone(&Vancouver);
+        let local = gtfs::local_now();
         let today = local.format("%Y%m%d").to_string();
         if today != day {
             day = today;
@@ -227,7 +226,7 @@ fn route_label(f: &Feed, r: u16) -> String {
 
 /// Departures at a place grouped into lines (route + headsign), soonest first.
 fn lines_at(f: &Feed, rt: &Realtime, place: u32, window: i64, per_line: usize) -> Vec<(u16, String, Vec<gtfs::Departure>)> {
-    let now = Utc::now().with_timezone(&Vancouver);
+    let now = gtfs::local_now();
     let mut groups: Vec<(u16, String, Vec<gtfs::Departure>)> = Vec::new();
     let mut ix: HashMap<(u16, String), usize> = HashMap::new();
     let mut all: Vec<gtfs::Departure> = f.stops[place as usize]

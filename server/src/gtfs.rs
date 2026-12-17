@@ -1,8 +1,8 @@
 //! Static GTFS index plus the realtime overlay. Everything lives in memory;
 //! a query is a few binary searches over per-stop departure lists.
 
-use chrono::{DateTime, Datelike, Duration, NaiveDate, TimeZone};
-use chrono_tz::{America::Vancouver, Tz};
+use chrono::{DateTime, Datelike, Duration, FixedOffset, NaiveDate};
+
 use std::collections::HashMap;
 
 pub type Files<'a> = &'a dyn Fn(&str) -> Option<&'a [u8]>;
@@ -486,7 +486,7 @@ impl Feed {
     }
 
     /// Upcoming departures from one platform between `now` and `now + window`.
-    pub fn departures(&self, platform: u32, now: DateTime<Tz>, window: i64, rt: &Realtime) -> Vec<Departure> {
+    pub fn departures(&self, platform: u32, now: DateTime<FixedOffset>, window: i64, rt: &Realtime) -> Vec<Departure> {
         let list = &self.deps[platform as usize];
         let today = now.date_naive();
         let mut out = Vec::new();
@@ -554,19 +554,25 @@ pub fn ymd(d: NaiveDate) -> u32 {
     d.year() as u32 * 10000 + d.month() * 100 + d.day()
 }
 
+/// British Columbia has stayed on UTC−7 all year since 2026-11-01 (permanent daylight time).
+/// A fixed offset avoids trusting a bundled tz database that may predate that change.
+pub fn tz() -> FixedOffset {
+    FixedOffset::west_opt(7 * 3600).unwrap()
+}
+
+pub fn local_now() -> DateTime<FixedOffset> {
+    chrono::Utc::now().with_timezone(&tz())
+}
+
 /// Unix time of local midnight for a service day.
-// ponytail: GTFS measures from "noon minus 12 h"; midnight is off by an hour only on the two DST-switch nights.
 pub fn midnight(d: NaiveDate) -> i64 {
-    Vancouver
-        .from_local_datetime(&d.and_hms_opt(0, 0, 0).unwrap())
-        .earliest()
-        .map(|t| t.timestamp())
-        .unwrap_or(0)
+    d.and_hms_opt(0, 0, 0).unwrap().and_local_timezone(tz()).unwrap().timestamp()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use chrono::TimeZone;
 
     fn feed() -> Feed {
         let files: HashMap<&str, &str> = HashMap::from([
@@ -586,8 +592,8 @@ mod tests {
         Feed::load(&|n| files.get(n).map(|s| s.as_bytes())).unwrap()
     }
 
-    fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> DateTime<Tz> {
-        Vancouver.with_ymd_and_hms(y, m, d, h, min, 0).unwrap()
+    fn at(y: i32, m: u32, d: u32, h: u32, min: u32) -> DateTime<FixedOffset> {
+        tz().with_ymd_and_hms(y, m, d, h, min, 0).unwrap()
     }
 
     #[test]
@@ -607,6 +613,9 @@ mod tests {
         let d = f.departures(a, at(2026, 12, 18, 0, 20), 3600, &none);
         assert_eq!(d.len(), 1);
         assert_eq!(d[0].t - midnight(NaiveDate::from_ymd_opt(2026, 12, 18).unwrap()), 30 * 60);
+        // Service days start at midnight UTC−7 (BC's permanent daylight time).
+        let d17 = NaiveDate::from_ymd_opt(2026, 12, 17).unwrap();
+        assert_eq!(midnight(d17) - d17.and_hms_opt(0, 0, 0).unwrap().and_utc().timestamp(), 7 * 3600);
         // Last stop of a trip is not a departure.
         assert!(f.deps[f.stop_ix["B"] as usize].is_empty());
         // Realtime: delay propagates; a vehicle past the stop disappears.
