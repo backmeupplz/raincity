@@ -237,7 +237,10 @@ fn clean_headsign(raw: &str, r: &Route) -> String {
             s = rest.trim();
         }
     }
-    s.strip_prefix("To ").unwrap_or(s).to_string()
+    for prefix in ["Northbound ", "Southbound ", "Eastbound ", "Westbound ", "Train ", "To "] {
+        s = s.strip_prefix(prefix).unwrap_or(s);
+    }
+    s.to_string()
 }
 
 fn cell(lat: f64, lon: f64) -> (i32, i32) {

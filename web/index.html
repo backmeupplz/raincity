@@ -1,1 +1,56 @@
-<!doctype html><title>Raincity Transit</title>Coming soon
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Raincity Transit: next bus and SkyTrain near you</title>
+<meta name="description" content="Open it and see when the next bus, SkyTrain, SeaBus or West Coast Express leaves from the stops around you in Metro Vancouver, with live bus times.">
+<link rel="canonical" href="https://raincitytransit.com/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Raincity Transit">
+<meta property="og:title" content="Raincity Transit: next bus and SkyTrain near you">
+<meta property="og:description" content="Open it and see when the next bus or train leaves from the stops around you in Metro Vancouver, with live bus times.">
+<meta property="og:url" content="https://raincitytransit.com/">
+<meta property="og:image" content="https://raincitytransit.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Raincity Transit showing the next departures near Granville and Robson">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Raincity Transit: next bus and SkyTrain near you">
+<meta name="twitter:description" content="Open it and see when the next bus or train leaves from the stops around you in Metro Vancouver.">
+<meta name="twitter:image" content="https://raincitytransit.com/og.png">
+<meta name="twitter:image:alt" content="Raincity Transit showing the next departures near Granville and Robson">
+<meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0C1016" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<div class="app" id="app">
+  <section class="side" id="side">
+    <header class="top">
+      <a class="mark" href="/" data-nav="/">Raincity</a>
+      <button class="iconbtn" id="mapbtn" aria-label="Map" data-nav="/map">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>
+      </button>
+      <button class="iconbtn" id="searchbtn" aria-label="Search stops">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      </button>
+    </header>
+    <form class="search" id="search" hidden role="search">
+      <input id="q" type="search" placeholder="Stop name, number or route" autocomplete="off" enterkeyhint="search" aria-label="Search stops">
+      <button type="button" class="link" id="searchclose">Cancel</button>
+    </form>
+    <div class="content" id="content" aria-live="polite"></div>
+  </section>
+  <main class="mappane" id="mappane" aria-label="Map"><div id="map"></div></main>
+</div>
+<noscript>Raincity Transit needs JavaScript to show departures.</noscript>
+</body>
+</html>
