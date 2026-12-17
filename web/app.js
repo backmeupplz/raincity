@@ -1,13 +1,12 @@
 // Raincity Transit web app. No framework: state → HTML strings.
 const $ = (s) => document.querySelector(s);
-const content = $("#content");
+const content = $("#content"), view = $("#view");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 
-const LEGAL = "Route and arrival data used in this product or service is provided by permission of TransLink.";
 const DOWNTOWN = [-123.1207, 49.2827];
 const RAIL = { "Expo Line": "Expo", "Millennium Line": "Millennium", "Canada Line": "Canada" };
 const LIVE_SVG = '<svg class="livemark" viewBox="0 0 16 16" aria-label="live"><path d="M4.5 11.5a5 5 0 0 1 0-7M11.5 4.5a5 5 0 0 1 0 7"/><circle cx="8" cy="8" r="1.2" fill="currentColor" stroke="none"/></svg>';
@@ -109,10 +108,15 @@ function times(deps, more) {
   const [f, ...all] = live;
   const rest = all.slice(0, more);
   const m = mins(f.t);
-  const first = m < 1 ? "Now" : `${m}<small>min</small>`;
-  const others = rest.map((d) => `<span class="${d.live ? "live" : ""}">${mins(d.t)}</span>`).join(", ");
-  return `<div class="times"><div class="first${f.live ? " live" : ""}">${f.live ? LIVE_SVG : ""}${first}</div>${others ? `<div class="rest">${others} min</div>` : ""}</div>`;
+  // An hour or more away reads better as a clock time ("4:35") than as "135 min".
+  const first = m < 1 ? "Now" : m < 60 ? `${m}<small>min</small>` : clock(f.t);
+  const others = rest.map((d) => `<span class="${d.live ? "live" : ""}">${mins(d.t) < 60 ? mins(d.t) : clock(d.t)}</span>`).join(", ");
+  const unit = rest.length && mins(rest[rest.length - 1].t) < 60 ? " min" : "";
+  return `<div class="times"><div class="first${f.live ? " live" : ""}">${f.live ? LIVE_SVG : ""}${first}</div>${others ? `<div class="rest">${others}${unit}</div>` : ""}</div>`;
 }
+
+// BC is on UTC−7 all year since Nov 2026; browsers' tz data may not know that yet.
+const clock = (t) => { const d = new Date((t - 7 * 3600) * 1000); return `${d.getUTCHours() % 12 || 12}:${String(d.getUTCMinutes()).padStart(2, "0")}`; };
 
 function row(l, showStop) {
   const sub = showStop && l.stop ? `${dist(l.stop.dist)} · ${esc(cleanStop(l.stop.name))}` : esc(l.long && l.kind === "bus" ? l.long : "");
@@ -151,7 +155,7 @@ function viewNearby() {
   const state = !S.nearbyFresh ? "Updating…" : anyLive(n.lines) ? `Live · updated ${ago()}` : "Scheduled times";
   if (!n.lines.length) return `${banner}<div class="empty"><h2>No stops near you</h2>Nothing leaves within 1.5 km in the next 90 minutes.<br><button class="btn" data-nav="/map">Open the map</button></div>`;
   return `${banner}<div class="status ${S.nearbyFresh ? "" : "stale"}">${where}<span class="sep"></span><span>${state}</span></div>
-    <ul class="rows ${S.nearbyFresh ? "" : "stale"}">${n.lines.map((l) => row(l, true)).join("")}</ul><div class="legal">${LEGAL}</div>`;
+    <ul class="rows ${S.nearbyFresh ? "" : "stale"}">${n.lines.map((l) => row(l, true)).join("")}</ul>`;
 }
 
 function viewStop(id) {
@@ -164,7 +168,7 @@ function viewStop(id) {
   return `${back}<div class="stophead"><h1>${esc(cleanStop(s.name))}</h1><p>${sub}<button class="link share" data-share>Share</button></p></div>
     <div class="status">${anyLive(j.lines) ? `Live · updated ${ago()}` : "Scheduled times"}</div>
     ${j.lines.length ? `<ul class="rows">${j.lines.map((l) => row(l, false)).join("")}</ul>` : '<div class="empty">Nothing leaves here in the next 3 hours.</div>'}
-    <div class="legal">${LEGAL}</div>`;
+    `;
 }
 
 function viewResults() {
@@ -189,7 +193,7 @@ function render() {
   if (searching && S.query) html = viewResults();
   else if (r.view === "stop") html = viewStop(r.id);
   else html = viewNearby();
-  content.innerHTML = html;
+  view.innerHTML = html;
   if (r.view === "map" || innerWidth >= 840) ensureMap();
 }
 
@@ -241,6 +245,7 @@ let M, mapReady;
 const MAPLIBRE = "https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl";
 const LEAFLET = "https://unpkg.com/leaflet@1.9.4/dist/leaflet";
 const dark = matchMedia("(prefers-color-scheme: dark)");
+const HIT = matchMedia("(pointer: coarse)").matches ? 22 : 14; // px around a stop dot that still selects it
 
 const loadCss = (href) => { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = href; document.head.append(l); };
 const loadJs = (src) => new Promise((ok, err) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = err; document.head.append(s); });
@@ -268,7 +273,7 @@ async function rasterMap(stopsP) {
   L.control.zoom({ position: "bottomright" }).addTo(m);
   // ponytail: OSM's own tiles, fine for this low-volume fallback; move to a hosted raster source if it gets traffic.
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
-  const r = L.canvas({ padding: 0.3 }), bus = L.layerGroup(), rail = L.layerGroup().addTo(m);
+  const r = L.canvas({ padding: 0.3, tolerance: HIT }), bus = L.layerGroup(), rail = L.layerGroup().addTo(m);
   for (const [id, name, lat, lon, kind] of (await stopsP).stops) {
     const b = kind === "bus";
     const mk = L.circleMarker([lat, lon], { renderer: r, radius: b ? 4 : 7, weight: b ? 1.5 : 3, color: b ? surface : accent, fillColor: b ? ink : surface, fillOpacity: 1 });
@@ -315,11 +320,15 @@ async function vectorMap(stopsP) {
       layout: { "text-field": ["get", "name"], "text-size": 12, "text-offset": [0, 1.2], "text-anchor": "top", "text-font": ["Noto Sans Regular"] },
       paint: { "text-color": ink, "text-halo-color": surface, "text-halo-width": 1.5 } });
     map.addLayer({ id: "sel", type: "circle", source: "sel", paint: { "circle-radius": 10, "circle-color": accent, "circle-stroke-color": surface, "circle-stroke-width": 3 } });
-    for (const id of ["bus", "rail"]) {
-      map.on("click", id, (e) => openStop(e.features[0].properties.id));
-      map.on("mouseenter", id, () => (map.getCanvas().style.cursor = "pointer"));
-      map.on("mouseleave", id, () => (map.getCanvas().style.cursor = ""));
-    }
+    // Generous hit area: the nearest stop within HIT px of the tap/click, not just the dot itself.
+    const nearestStop = (pt) => {
+      const fs = map.queryRenderedFeatures([[pt.x - HIT, pt.y - HIT], [pt.x + HIT, pt.y + HIT]], { layers: ["bus", "rail"] });
+      let best, bd = Infinity;
+      for (const f of fs) { const p = map.project(f.geometry.coordinates); const d = Math.hypot(p.x - pt.x, p.y - pt.y); if (d < bd) { bd = d; best = f; } }
+      return best;
+    };
+    map.on("click", (e) => { const f = nearestStop(e.point); if (f) openStop(f.properties.id); });
+    map.on("mousemove", (e) => { map.getCanvas().style.cursor = nearestStop(e.point) ? "pointer" : ""; });
     let me;
     return {
       me(p) { if (me) return me.setLngLat(p); const el = document.createElement("div"); el.className = "me"; me = new maplibre.Marker({ element: el }).setLngLat(p).addTo(map); },

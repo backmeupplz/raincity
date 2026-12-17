@@ -34,7 +34,7 @@ body.mapview .mappane { display: block; height: 100%; }
 
 .top { display: flex; align-items: center; gap: 4px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px 16px; }
 .mark { font-weight: 700; font-size: 20px; letter-spacing: -0.01em; margin-right: auto; display: flex; align-items: center; gap: 8px; }
-.mark::before { content: ""; width: 14px; height: 18px; background: var(--accent); clip-path: path("M7 0C7 0 0 8.2 0 11.6A7 7 0 0 0 14 11.6C14 8.2 7 0 7 0Z"); }
+.mark img { border-radius: 7px; display: block; }
 .iconbtn { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; border-radius: 10px; cursor: pointer; }
 .iconbtn:hover { background: var(--line); }
 .iconbtn svg { width: 22px; height: 22px; }
@@ -82,7 +82,13 @@ body.mapview .mappane { display: block; height: 100%; }
 .empty h2 { color: var(--ink); font-size: 18px; margin: 0 0 6px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 18px; margin-top: 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); font-weight: 600; cursor: pointer; }
 .banner { margin: 0 16px 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); font-size: 14px; color: var(--muted); }
-.legal { padding: 18px 16px 28px; color: var(--muted); font-size: 12px; }
+.intro { padding: 8px 16px 16px; }
+.intro h1 { font-size: 22px; line-height: 1.2; margin: 0 0 6px; }
+.intro p { margin: 0; color: var(--muted); }
+.about { padding: 28px 16px calc(28px + env(safe-area-inset-bottom)); color: var(--muted); font-size: 14px; line-height: 1.5; }
+.about h2 { color: var(--ink); font-size: 16px; margin: 0 0 8px; }
+.about p { margin: 0 0 10px; }
+.about .legal { font-size: 12px; margin-top: 16px; }
 
 .skel { height: 72px; border-bottom: 1px solid var(--line); position: relative; }
 .skel::before, .skel::after { content: ""; position: absolute; left: 16px; top: 20px; width: 48px; height: 32px; border-radius: 8px; background: var(--line); }

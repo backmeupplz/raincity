@@ -1,33 +1,39 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Raincity Transit: next bus and SkyTrain near you</title>
-<meta name="description" content="Open it and see when the next bus, SkyTrain, SeaBus or West Coast Express leaves from the stops around you in Metro Vancouver, with live bus times.">
+<!--seo-->
+<title>Raincity Transit: next bus and SkyTrain times near you in Vancouver</title>
+<meta name="description" content="See when the next bus, SkyTrain, SeaBus or West Coast Express leaves from the stops around you in Metro Vancouver, with live bus arrival times. Free, fast, no sign-up.">
 <link rel="canonical" href="https://raincitytransit.com/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Raincity Transit">
-<meta property="og:title" content="Raincity Transit: next bus and SkyTrain near you">
+<meta property="og:title" content="Raincity Transit: next bus and SkyTrain times near you">
 <meta property="og:description" content="Open it and see when the next bus or train leaves from the stops around you in Metro Vancouver, with live bus times.">
 <meta property="og:url" content="https://raincitytransit.com/">
+<meta name="twitter:title" content="Raincity Transit: next bus and SkyTrain times near you">
+<meta name="twitter:description" content="Open it and see when the next bus or train leaves from the stops around you in Metro Vancouver, with live bus times.">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Raincity Transit","url":"https://raincitytransit.com/","applicationCategory":"TravelApplication","operatingSystem":"Web, iOS, Android","description":"Next bus, SkyTrain, SeaBus and West Coast Express departures from the stops around you in Metro Vancouver, with live bus arrival times.","image":"https://raincitytransit.com/og.png","offers":{"@type":"Offer","price":"0","priceCurrency":"CAD"},"areaServed":{"@type":"Place","name":"Metro Vancouver, British Columbia, Canada"}}</script>
+<!--/seo-->
+<meta property="og:site_name" content="Raincity Transit">
+<meta property="og:locale" content="en_CA">
 <meta property="og:image" content="https://raincitytransit.com/og.png">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Raincity Transit showing the next departures near Granville and Robson">
+<meta property="og:image:alt" content="Raincity Transit listing the next buses and trains at Commercial-Broadway, minutes away">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Raincity Transit: next bus and SkyTrain near you">
-<meta name="twitter:description" content="Open it and see when the next bus or train leaves from the stops around you in Metro Vancouver.">
 <meta name="twitter:image" content="https://raincitytransit.com/og.png">
-<meta name="twitter:image:alt" content="Raincity Transit showing the next departures near Granville and Robson">
+<meta name="twitter:image:alt" content="Raincity Transit listing the next buses and trains at Commercial-Broadway, minutes away">
 <meta name="theme-color" content="#F7F8FA" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0C1016" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Raincity">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="32x32">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
-<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400..700&display=swap">
 <link rel="stylesheet" href="/style.css">
 <script type="module" src="/app.js"></script>
 </head>
@@ -35,7 +41,7 @@
 <div class="app" id="app">
   <section class="side" id="side">
     <header class="top">
-      <a class="mark" href="/" data-nav="/">Raincity</a>
+      <a class="mark" href="/" data-nav="/"><img src="/icon.svg" alt="" width="28" height="28">Raincity</a>
       <button class="iconbtn" id="mapbtn" aria-label="Map" data-nav="/map">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>
       </button>
@@ -47,10 +53,19 @@
       <input id="q" type="search" placeholder="Stop name, number or route" autocomplete="off" enterkeyhint="search" aria-label="Search stops">
       <button type="button" class="link" id="searchclose">Cancel</button>
     </form>
-    <div class="content" id="content" aria-live="polite"></div>
+    <div class="content" id="content">
+      <div id="view" aria-live="polite"><!--view--><div class="intro"><h1>Next bus and SkyTrain times near you</h1><p>Raincity Transit finds where you are and shows when the next bus, SkyTrain, SeaBus or West Coast Express leaves from the stops around you in Metro Vancouver.</p></div><!--/view--></div>
+      <footer class="about">
+        <h2>About Raincity Transit</h2>
+        <p>Open Raincity Transit and it shows every line that stops near you, taken from the closest stop that serves it, with the next few departures counted down in minutes. Bus times are live wherever TransLink's vehicles report their position, and SkyTrain, SeaBus and West Coast Express times come from the published schedule.</p>
+        <p>If you'd rather not share your location, the map and search find any stop by name, by its five-digit stop number or by route. There's nothing to sign up for and no ads, and the whole app loads in a fraction of a second.</p>
+        <p class="stores">The iPhone, iPad and Android apps are on their way to the App Store and Google Play. Until then you can add this page to your home screen.</p>
+        <p class="legal">Route and arrival data used in this product or service is provided by permission of TransLink. Raincity Transit is an independent app and is not affiliated with TransLink.</p>
+      </footer>
+    </div>
   </section>
   <main class="mappane" id="mappane" aria-label="Map"><div id="map"></div></main>
 </div>
-<noscript>Raincity Transit needs JavaScript to show departures.</noscript>
+<noscript><p style="padding:16px">Raincity Transit needs JavaScript to show live departures.</p></noscript>
 </body>
 </html>

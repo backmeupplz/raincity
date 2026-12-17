@@ -1,4 +1,5 @@
 mod gtfs;
+mod seo;
 
 use axum::{
     Json, Router,
@@ -27,6 +28,8 @@ const RT_MIN_INTERVAL: i64 = 30;
 const RT_IDLE: i64 = 15 * 60;
 
 struct App {
+    /// web/index.html, with `<!--seo-->` and `<!--view-->` blocks that stop pages fill in.
+    index: String,
     feed: RwLock<Arc<Feed>>,
     rt: RwLock<Arc<Realtime>>,
     rt_fetched: AtomicI64,
@@ -52,7 +55,9 @@ async fn main() {
             }
         }
     };
+    let web = std::env::var("WEB_DIR").unwrap_or_else(|_| "../web".into());
     let app = Arc::new(App {
+        index: std::fs::read_to_string(format!("{web}/index.html")).unwrap_or_default(),
         stops_json: RwLock::new(Arc::new(stops_json(&feed))),
         feed: RwLock::new(Arc::new(feed)),
         rt: RwLock::new(Arc::new(Realtime::default())),
@@ -67,8 +72,9 @@ async fn main() {
         _ => eprintln!("TRANSLINK_API_KEY not set: schedule only"),
     }
 
-    let web = std::env::var("WEB_DIR").unwrap_or_else(|_| "../web".into());
     let router = Router::new()
+        .route("/s/{id}", get(seo::stop_page))
+        .route("/sitemap.xml", get(seo::sitemap))
         .route("/api/nearby", get(nearby))
         .route("/api/stops", get(all_stops))
         .route("/api/stops/{id}", get(stop))
