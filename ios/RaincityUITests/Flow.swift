@@ -37,6 +37,19 @@ final class Flow: XCTestCase {
         XCTAssert(title.waitForExistence(timeout: 5))
     }
 
+    /// Phone: the map button opens the map with pins and no keyboard; back returns to Nearby.
+    func testMapButton() {
+        let app = XCUIApplication()
+        app.launch()
+        let map = app.buttons["map"]
+        XCTAssert(map.waitForExistence(timeout: 15))
+        map.tap()
+        XCTAssert(app.descendants(matching: .any).matching(identifier: "pin").firstMatch.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
+        app.buttons["Back"].tap()
+        XCTAssert(map.waitForExistence(timeout: 5))
+    }
+
     /// iPad: open a stop, then drag the full-screen window's resize corner to a narrow, compact-width window
     /// (real iPadOS windowing). The stop must stay open. Screenshot goes to $SHOTDIR (set TEST_RUNNER_SHOTDIR).
     func testResizeWindow() throws {

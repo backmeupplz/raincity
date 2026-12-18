@@ -50,7 +50,20 @@ struct NearbyView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Wordmark().frame(minHeight: 44)
+            HStack {
+                Wordmark()
+                Spacer(minLength: 8)
+                // Wide layouts already show the map beside the list.
+                if !wide {
+                    Button { model.path.append(.search) } label: {
+                        Image(systemName: "map").font(.system(size: 20)).frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
+                    .foregroundStyle(Color.ink)
+                    .accessibilityLabel("Map")
+                    .accessibilityIdentifier("map")
+                }
+            }
+            .frame(minHeight: 44)
             // Looks like the search field; opens the search screen with the keyboard up.
             Button { model.focusSearch = true; model.path.append(.search) } label: {
                 HStack(spacing: 8) {

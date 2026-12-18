@@ -138,18 +138,26 @@ private fun Nearby(vm: AppModel) {
     val lines = b?.lines?.mapNotNull { l -> l.upcoming(now) }.orEmpty()
     Column(Modifier.fillMaxSize()) {
         Spacer(Modifier.statusBarsPadding())
+        // Map button: compact windows only (wide ones show the map beside the list); opens the map without the keyboard.
+        val conf = LocalConfiguration.current
+        val mapBtn: @Composable () -> Unit = { if (conf.screenWidthDp < 600) IconBtn(R.drawable.ic_map, "Map") { vm.openMap() } }
         // Short windows (phones in landscape) skip the wordmark so more than two rows fit under the search field.
-        if (LocalConfiguration.current.screenHeightDp >= 480) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp).heightIn(min = 48.dp),
+        val tall = conf.screenHeightDp >= 480
+        if (tall) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.ic_mark), null, Modifier.padding(end = 10.dp).size(28.dp))
             Text("Raincity", Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
+            mapBtn()
         }
-        // Looks like the search field, always on top; tapping it opens the real one (search pane, autofocused).
-        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp))
-            .background(T.surface).border(1.dp, T.line, RoundedCornerShape(12.dp))
-            .clickable { vm.searchOpen = true }, verticalAlignment = Alignment.CenterVertically) {
-            Icon(painterResource(R.drawable.ic_search), "Search stops", Modifier.padding(start = 14.dp, end = 10.dp).size(22.dp), tint = T.muted)
-            Text("Stop name, number or route", color = T.muted, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(Modifier.padding(start = 16.dp, end = if (tall) 16.dp else 4.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // Looks like the search field, always on top; tapping it opens the real one (search pane, autofocused).
+            Row(Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(12.dp))
+                .background(T.surface).border(1.dp, T.line, RoundedCornerShape(12.dp))
+                .clickable { vm.openSearch() }, verticalAlignment = Alignment.CenterVertically) {
+                Icon(painterResource(R.drawable.ic_search), "Search stops", Modifier.padding(start = 14.dp, end = 10.dp).size(22.dp), tint = T.muted)
+                Text("Stop name, number or route", color = T.muted, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (!tall) mapBtn()
         }
         // Place, then freshness; the freshness wraps under the place when the window or font is too tight for one line.
         @OptIn(ExperimentalLayoutApi::class)
@@ -165,9 +173,9 @@ private fun Nearby(vm: AppModel) {
                 b == null -> { // waiting for the very first fix: no spinner; offer search if it takes long (tablets without GPS)
                     var slow by remember { mutableStateOf(false) }
                     LaunchedEffect(Unit) { kotlinx.coroutines.delay(8_000); slow = true }
-                    if (slow) Empty("Still looking for your location", "Search stops") { vm.searchOpen = true }
+                    if (slow) Empty("Still looking for your location", "Search stops") { vm.openSearch() }
                 }
-                lines.isEmpty() && vm.nearbyFresh -> Empty("No stops near you", "Open the map") { vm.searchOpen = true }
+                lines.isEmpty() && vm.nearbyFresh -> Empty("No stops near you", "Open the map") { vm.openMap() }
                 else -> LazyColumn(Modifier.fillMaxSize().alpha(if (vm.nearbyFresh) 1f else 0.5f), vm.nearbyList,
                     contentPadding = WindowInsets.navigationBars.only(WindowInsetsSides.Bottom).asPaddingValues()) {
                     items(lines) { l ->
@@ -336,7 +344,7 @@ private fun SearchPane(vm: AppModel, a: Actions, overMap: Boolean) {
     val typing = vm.query.isNotBlank()
     Column(Modifier.fillMaxSize().then(if (typing || !overMap) Modifier.background(T.bg) else Modifier)) {
         Column(Modifier.statusBarsPadding().padding(12.dp)) {
-            SearchField(vm, if (canClose && vm.searchOpen) ({ vm.closeSearch() }) else null, autoFocus = vm.searchOpen && !typing)
+            SearchField(vm, if (canClose && vm.searchOpen) ({ vm.closeSearch() }) else null, autoFocus = vm.searchOpen && vm.focusSearch && !typing)
             if (vm.loc == Loc.DENIED || vm.loc == Loc.OFF) Banner(a)
         }
         if (typing) {

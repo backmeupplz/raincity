@@ -41,6 +41,10 @@ class AppModel(app: Application, private val handle: SavedStateHandle) : Android
     // Navigation and input survive rotation, folding and process death.
     var stopId by saved<String?>("stop", null); private set
     var searchOpen by saved("search", false)
+    /** Whether the open search pane raises the keyboard: yes from the search field, no from the map button. */
+    var focusSearch = true; private set
+    fun openSearch() { focusSearch = true; searchOpen = true }
+    fun openMap() { focusSearch = false; searchOpen = true }
     var query by saved("query", ""); private set
 
     var loc by mutableStateOf(Loc.ASK); private set
