@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -135,7 +137,10 @@ private fun Nearby(vm: AppModel) {
     val now = b?.serverNow(vm.tick) ?: 0
     val lines = b?.lines?.mapNotNull { l -> l.upcoming(now) }.orEmpty()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.statusBarsPadding())
+        // Short windows (phones in landscape) skip the wordmark so more than two rows fit under the search field.
+        if (LocalConfiguration.current.screenHeightDp >= 480) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp).heightIn(min = 48.dp),
+            verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.ic_mark), null, Modifier.padding(end = 10.dp).size(28.dp))
             Text("Raincity", Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
         }
@@ -234,7 +239,7 @@ private fun Later(deps: List<Dep>, now: Long, modifier: Modifier = Modifier) {
             withStyle(SpanStyle(color = if (d.live) T.accent else T.muted)) { append("${Fmt.minutes(d.t, now)}") }
         }
         append(" min")
-    }, modifier, color = T.muted, fontSize = 13.sp, style = tabular(), maxLines = 1)
+    }, modifier, color = T.muted, fontSize = 13.sp, style = tabular()) // wraps at large font scales instead of losing times
 }
 
 /** Two short static arcs, like a signal: marks a realtime prediction. */
@@ -253,9 +258,11 @@ private fun RouteBadge(l: Line) {
     val bus = l.kind == "bus"
     Box(Modifier.widthIn(min = 44.dp).heightIn(min = 34.dp).clip(RoundedCornerShape(8.dp)).background(bg).then(border)
         .padding(horizontal = if (bus) 8.dp else 6.dp), contentAlignment = Alignment.Center) {
-        // Rail names ("Millennium") shrink to fit the 80 dp badge column instead of being cut off, at any font scale.
+        // Rail names ("Millennium") shrink to fit the 80 dp badge column instead of being cut off, at any font scale:
+        // the floor is 8 dp, not 8 sp, which at 200 % font would still be too wide.
+        val min = with(LocalDensity.current) { 8.dp.toSp() }
         Text(Fmt.badge(l.route), color = Color(l.text), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
-            fontSize = if (bus) 16.sp else 12.sp, autoSize = if (bus) null else TextAutoSize.StepBased(8.sp, 12.sp, 0.5.sp))
+            fontSize = if (bus) 16.sp else 12.sp, autoSize = if (bus) null else TextAutoSize.StepBased(min, 12.sp, 0.5.sp))
     }
 }
 
@@ -354,6 +361,7 @@ private fun SearchPane(vm: AppModel, a: Actions, overMap: Boolean) {
 @Composable
 private fun SearchField(vm: AppModel, onBack: (() -> Unit)?, autoFocus: Boolean) {
     val focus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current // the Search key hides it so the results show (phones in landscape)
     if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
     Row(Modifier.fillMaxWidth().height(52.dp).clip(RoundedCornerShape(14.dp)).background(T.surface).border(1.dp, T.line, RoundedCornerShape(14.dp)),
         verticalAlignment = Alignment.CenterVertically) {
@@ -363,7 +371,7 @@ private fun SearchField(vm: AppModel, onBack: (() -> Unit)?, autoFocus: Boolean)
             if (vm.query.isEmpty()) Text("Stop name, number or route", color = T.muted, fontSize = 17.sp, maxLines = 1)
             BasicTextField(vm.query, vm::search, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
                 textStyle = TextStyle(fontFamily = Atkinson, fontSize = 17.sp, color = T.ink), cursorBrush = SolidColor(T.accent),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
         }
         if (vm.query.isNotEmpty()) IconBtn(R.drawable.ic_close, "Clear") { vm.search("") } else Spacer(Modifier.width(12.dp))
     }
