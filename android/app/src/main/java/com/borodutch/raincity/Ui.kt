@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -243,9 +244,12 @@ fun LiveGlyph(color: Color, modifier: Modifier = Modifier, size: Dp = 9.dp) = Ca
 private fun RouteBadge(l: Line) {
     val bg = Color(l.color)
     val border = if (T.dark && bg.luminance() < 0.05f) Modifier.border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(8.dp)) else Modifier
-    Box(Modifier.widthIn(min = 44.dp).heightIn(min = 34.dp).clip(RoundedCornerShape(8.dp)).background(bg).then(border).padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center) {
-        Text(Fmt.badge(l.route), color = Color(l.text), fontSize = if (l.kind == "bus") 16.sp else 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    val bus = l.kind == "bus"
+    Box(Modifier.widthIn(min = 44.dp).heightIn(min = 34.dp).clip(RoundedCornerShape(8.dp)).background(bg).then(border)
+        .padding(horizontal = if (bus) 8.dp else 6.dp), contentAlignment = Alignment.Center) {
+        // Rail names ("Millennium") shrink to fit the 80 dp badge column instead of being cut off, at any font scale.
+        Text(Fmt.badge(l.route), color = Color(l.text), fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false,
+            fontSize = if (bus) 16.sp else 12.sp, autoSize = if (bus) null else TextAutoSize.StepBased(8.sp, 12.sp, 0.5.sp))
     }
 }
 
