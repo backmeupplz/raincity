@@ -41,7 +41,8 @@ import org.maplibre.geojson.Point
 
 private val DOWNTOWN = LatLng(49.2827, -123.1207)
 
-/** Stops map: bus dots from zoom 14, rail stations always, the rider, and the open stop highlighted. Tap a dot to open it. */
+/** Stops map: every stop as an accent ring on a surface fill at every zoom (rail stations bigger), the rider in blue,
+ * and the open stop as a filled accent dot. Tap a dot to open it. */
 @Composable
 fun StopMap(vm: AppModel, modifier: Modifier) {
     val ctx = LocalContext.current
@@ -108,18 +109,20 @@ fun StopMap(vm: AppModel, modifier: Modifier) {
             s.addSource(GeoJsonSource("sel"))
             val ink = t.ink.toArgb(); val surface = t.surface.toArgb(); val accent = t.accent.toArgb()
             s.addLayer(CircleLayer("bus", "stops").withFilter(eq(get("kind"), literal("bus"))).withProperties(
-                circleRadius(interpolate(linear(), zoom(), stop(14, 2.5f), stop(17, 5.5f))),
-                circleColor(ink), circleStrokeColor(surface), circleStrokeWidth(1f)).apply { minZoom = 14f })
+                circleRadius(interpolate(linear(), zoom(), stop(10, 1.5f), stop(13, 2.5f), stop(17, 5.5f))),
+                circleColor(surface), circleStrokeColor(accent), circleStrokeWidth(interpolate(linear(), zoom(), stop(10, 1f), stop(14, 2f)))))
             s.addLayer(CircleLayer("rail", "stops").withFilter(neq(get("kind"), literal("bus"))).withProperties(
                 circleRadius(interpolate(linear(), zoom(), stop(11, 3.5f), stop(16, 7f))),
                 circleColor(surface), circleStrokeColor(accent), circleStrokeWidth(2.5f)))
             s.addLayer(SymbolLayer("rail-name", "stops").withFilter(eq(get("kind"), literal("rail"))).withProperties(
                 textField(get("name")), textFont(arrayOf("Noto Sans Regular")), textSize(11.5f), textColor(ink), textHaloColor(surface), textHaloWidth(1.5f),
                 textAnchor("top"), textOffset(arrayOf(0f, 0.9f)), textOptional(true)).apply { minZoom = 13f })
-            s.addLayer(CircleLayer("me-halo", "me").withProperties(circleRadius(16f), circleColor(accent), circleOpacity(0.16f)))
-            s.addLayer(CircleLayer("me", "me").withProperties(circleRadius(6.5f), circleColor(accent), circleStrokeColor(surface), circleStrokeWidth(2.5f)))
-            s.addLayer(CircleLayer("sel-halo", "sel").withProperties(circleRadius(18f), circleColor(ink), circleOpacity(0.12f)))
-            s.addLayer(CircleLayer("sel", "sel").withProperties(circleRadius(8f), circleColor(ink), circleStrokeColor(surface), circleStrokeWidth(3f)))
+            // The rider is blue, as on iOS and the web: an accent dot now means the selected stop.
+            val me = android.graphics.Color.parseColor("#2F7DF6")
+            s.addLayer(CircleLayer("me-halo", "me").withProperties(circleRadius(16f), circleColor(me), circleOpacity(0.16f)))
+            s.addLayer(CircleLayer("me", "me").withProperties(circleRadius(6.5f), circleColor(me), circleStrokeColor(surface), circleStrokeWidth(2.5f)))
+            s.addLayer(CircleLayer("sel-halo", "sel").withProperties(circleRadius(18f), circleColor(accent), circleOpacity(0.16f)))
+            s.addLayer(CircleLayer("sel", "sel").withProperties(circleRadius(8f), circleColor(accent), circleStrokeColor(surface), circleStrokeWidth(3f)))
             s.addLayer(SymbolLayer("sel-name", "sel").withProperties(textField(get("name")), textFont(arrayOf("Noto Sans Bold")), textSize(13f),
                 textColor(ink), textHaloColor(surface), textHaloWidth(2f), textAnchor("top"), textOffset(arrayOf(0f, 1.3f)), textMaxWidth(12f)))
             style = s

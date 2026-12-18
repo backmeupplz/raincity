@@ -135,10 +135,16 @@ private fun Nearby(vm: AppModel) {
     val now = b?.serverNow(vm.tick) ?: 0
     val lines = b?.lines?.mapNotNull { l -> l.upcoming(now) }.orEmpty()
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 6.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.ic_mark), null, Modifier.padding(end = 10.dp).size(28.dp))
             Text("Raincity", Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
-            IconBtn(R.drawable.ic_search, "Search stops") { vm.searchOpen = true }
+        }
+        // Looks like the search field, always on top; tapping it opens the real one (search pane, autofocused).
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 10.dp).fillMaxWidth().height(48.dp).clip(RoundedCornerShape(12.dp))
+            .background(T.surface).border(1.dp, T.line, RoundedCornerShape(12.dp))
+            .clickable { vm.searchOpen = true }, verticalAlignment = Alignment.CenterVertically) {
+            Icon(painterResource(R.drawable.ic_search), "Search stops", Modifier.padding(start = 14.dp, end = 10.dp).size(22.dp), tint = T.muted)
+            Text("Stop name, number or route", color = T.muted, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         // Place, then freshness; the freshness wraps under the place when the window or font is too tight for one line.
         @OptIn(ExperimentalLayoutApi::class)
@@ -354,7 +360,7 @@ private fun SearchField(vm: AppModel, onBack: (() -> Unit)?, autoFocus: Boolean)
         if (onBack != null) IconBtn(R.drawable.ic_back, "Close search", onClick = onBack)
         else Icon(painterResource(R.drawable.ic_search), null, Modifier.padding(start = 14.dp, end = 10.dp).size(22.dp), tint = T.muted)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (vm.query.isEmpty()) Text("Stop, number or route", color = T.muted, fontSize = 17.sp, maxLines = 1)
+            if (vm.query.isEmpty()) Text("Stop name, number or route", color = T.muted, fontSize = 17.sp, maxLines = 1)
             BasicTextField(vm.query, vm::search, Modifier.fillMaxWidth().focusRequester(focus), singleLine = true,
                 textStyle = TextStyle(fontFamily = Atkinson, fontSize = 17.sp, color = T.ink), cursorBrush = SolidColor(T.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search))
