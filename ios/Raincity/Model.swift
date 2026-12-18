@@ -141,6 +141,7 @@ final class AppModel {
     // Navigation lives here, above every layout, so rotation, split view and folding keep it.
     var path: [Route] = []
     var query = ""
+    var focusSearch = false // one-shot: the Nearby search field opens search with the keyboard up
 
     var nearby: NearbyResponse?
     var nearbyFresh = false

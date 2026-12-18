@@ -45,18 +45,24 @@ struct NearbyView: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 2) {
-            HStack {
-                Wordmark()
-                Spacer()
-                Button { model.path.append(.search) } label: {
-                    Image(systemName: "magnifyingglass").font(.system(size: 20, weight: .semibold))
-                        .frame(width: 44, height: 44)
+            Wordmark().frame(minHeight: 44)
+            // Looks like the search field; opens the search screen with the keyboard up.
+            Button { model.focusSearch = true; model.path.append(.search) } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "magnifyingglass")
+                    Text("Stop name, number or route").font(.ah(17)).lineLimit(1)
+                    Spacer(minLength: 0)
                 }
-                .foregroundStyle(Color.ink)
-                .accessibilityLabel("Search stops")
-                .accessibilityIdentifier("search")
-                .padding(.trailing, -10)
+                .foregroundStyle(Color.muted)
+                .padding(.horizontal, 12)
+                .frame(minHeight: 44)
+                .background(Color.surface, in: RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.line))
+                .contentShape(Rectangle())
             }
+            .accessibilityLabel("Search stops")
+            .accessibilityIdentifier("search")
+            .padding(.bottom, 8)
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 Text(status).font(.ah(14, relativeTo: .subheadline)).foregroundStyle(Color.muted)
                     .fixedSize(horizontal: false, vertical: true)
@@ -453,6 +459,7 @@ struct SearchView: View {
             }
         }
         .toolbar(.hidden, for: .navigationBar)
+        .task { if model.focusSearch { model.focusSearch = false; focused = true } }
         .task(id: model.query) {
             let q = model.query.trimmingCharacters(in: .whitespaces)
             guard !q.isEmpty else { results = nil; return }
@@ -475,7 +482,7 @@ struct SearchView: View {
             } else {
                 Image(systemName: "magnifyingglass").foregroundStyle(Color.muted)
             }
-            TextField("Stop, number or route", text: $model.query)
+            TextField("Stop name, number or route", text: $model.query)
                 .accessibilityIdentifier("query")
                 .font(.ah(17))
                 .focused($focused)
@@ -557,35 +564,34 @@ struct LocationBanner: View {
     }
 }
 
-/// Stop pins from `/api/stops`. Only the pins in view are handed to MapKit: stations always,
-/// bus stops from zoom 14 (capped), so the map stays fast with ~8,800 stops.
+/// Stop pins from `/api/stops`. Only the pins in view are handed to MapKit: stations always, bus stops at
+/// every zoom but thinned to one per screen cell, so they spread over the whole view and the map stays fast.
 struct StopsMap: View {
     @Environment(AppModel.self) private var model
     @Environment(\.wide) private var wide
     @State private var camera: MapCameraPosition = .userLocation(fallback: .region(.downtown))
     @State private var region: MKCoordinateRegion?
-    @State private var width: CGFloat = 390
+    @State private var size = CGSize(width: 390, height: 844)
     @Namespace private var scope
-
-    static func showsBus(_ r: MKCoordinateRegion, width: CGFloat) -> Bool {
-        log2(360 * width / (256 * r.span.longitudeDelta)) >= 14
-    }
 
     private var visible: [Pin] {
         guard let r = region else { return [] }
-        let bus = Self.showsBus(r, width: width)
         let la = r.span.latitudeDelta * 0.6, lo = r.span.longitudeDelta * 0.6
-        let inView = model.pins.filter { p in
-            (bus || !p.isBus) && abs(p.lat - r.center.latitude) < la && abs(p.lon - r.center.longitude) < lo
+        // Cells are ~22 pt (bigger on big maps, finer from zoom 13.5 so zoom 15+ keeps nearly every stop), anchored
+        // to the map, not the view, so panning doesn't reshuffle pins. Zoom in quarter steps for the same reason.
+        // ponytail: worst case ~600 bus pins (13" iPad, zoom 12-13); MKMapView clustering if that gets slow.
+        let zoom = (log2(360 * size.width / (256 * r.span.longitudeDelta)) * 4).rounded() / 4
+        let cell = max(22, (size.width * size.height).squareRoot() / 24) * min(1, pow(2, 13.5 - zoom)) * 360 / (256 * pow(2, zoom))
+        var taken = Set<SIMD2<Int>>()
+        return model.pins.filter { p in
+            abs(p.lat - r.center.latitude) < la && abs(p.lon - r.center.longitude) < lo
+                && (!p.isBus || taken.insert(SIMD2(Int((p.lon / cell).rounded(.down)), Int((p.lat / (cell * 0.65)).rounded(.down)))).inserted)
         }
-        // ponytail: plain cap, nearest-to-centre; MKMapView clustering if dense areas need all pins.
-        guard inView.count > 350 else { return inView }
-        func d(_ p: Pin) -> Double { pow(p.lat - r.center.latitude, 2) + pow((p.lon - r.center.longitude) * 0.65, 2) }
-        return inView.filter { !$0.isBus } + inView.filter(\.isBus).sorted { d($0) < d($1) }.prefix(350)
     }
 
     var body: some View {
         let selected = model.selectedStop
+        let visible = visible
         Map(position: $camera, scope: scope) {
             UserAnnotation()
             ForEach(visible) { p in
@@ -613,7 +619,7 @@ struct StopsMap: View {
         }
         .mapScope(scope)
         .onMapCameraChange(frequency: .onEnd) { region = $0.region }
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .task { await model.loadPins() }
         .onChange(of: selected) { _, id in focus(id) }
         .onChange(of: model.stops[selected ?? ""]?.stop.id) { _, _ in if region == nil { focus(selected) } }
@@ -640,12 +646,10 @@ struct PinDot: View {
             if selected {
                 Circle().fill(Color.accent).frame(width: 22, height: 22)
                     .overlay(Circle().stroke(Color.surface, lineWidth: 3))
-            } else if pin.isBus {
-                Circle().fill(Color.ink).frame(width: 9, height: 9)
-                    .overlay(Circle().stroke(Color.surface, lineWidth: 1.5))
             } else {
-                Circle().fill(Color.surface).frame(width: 16, height: 16)
-                    .overlay(Circle().stroke(Color.accent, lineWidth: 4))
+                // Every stop is an accent ring on a surface fill; stations bigger with a thicker ring.
+                Circle().fill(Color.surface).frame(width: pin.isBus ? 9 : 16, height: pin.isBus ? 9 : 16)
+                    .overlay(Circle().stroke(Color.accent, lineWidth: pin.isBus ? 2 : 4))
             }
         }
         .frame(width: 44, height: 44) // Apple's minimum tap target; the dot itself stays small

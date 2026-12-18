@@ -21,8 +21,7 @@ final class Flow: XCTestCase {
         app.buttons["search"].tap()
         let field = app.textFields["query"]
         XCTAssert(field.waitForExistence(timeout: 5))
-        field.tap()
-        field.typeText("waterfront")
+        field.typeText("waterfront") // no tap: the field must already have the keyboard
         let result = app.buttons["result"].firstMatch
         XCTAssert(result.waitForExistence(timeout: 10))
         result.tap()
