@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- web/icon.svg: the rounded drop + T mark shown next to the name in the header. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="28dp" android:height="28dp" android:viewportWidth="512" android:viewportHeight="512">
+    <path android:pathData="M112,0h288a112,112 0 0,1 112,112v288a112,112 0 0,1 -112,112h-288a112,112 0 0,1 -112,-112v-288a112,112 0 0,1 112,-112Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="512">
+                <item android:offset="0" android:color="#18B5BE" />
+                <item android:offset="1" android:color="#0A7C86" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#FFFFFF" android:strokeAlpha="0.45" android:strokeWidth="16" android:strokeLineCap="round"
+        android:pathData="M120,96l-22,38M168,64l-22,38M392,120l-22,38M432,176l-22,38" />
+    <path android:fillColor="#FFFFFF" android:pathData="M256,72C256,72 116,232 116,304a140,140 0 0,0 280,0C396,232 256,72 256,72Z" />
+    <path android:fillColor="#0B8C96" android:pathData="M200,244h112a14,14 0 0,1 14,14v12a14,14 0 0,1 -14,14h-112a14,14 0 0,1 -14,-14v-12a14,14 0 0,1 14,-14Z" />
+    <path android:fillColor="#0B8C96" android:pathData="M250,244h12a14,14 0 0,1 14,14v122a14,14 0 0,1 -14,14h-12a14,14 0 0,1 -14,-14v-122a14,14 0 0,1 14,-14Z" />
+</vector>

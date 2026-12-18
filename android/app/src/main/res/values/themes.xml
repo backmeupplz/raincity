@@ -1,0 +1,6 @@
+<resources>
+    <color name="bg">#F7F8FA</color>
+    <style name="Theme.Raincity" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+    </style>
+</resources>
