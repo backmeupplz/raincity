@@ -2,7 +2,7 @@
 # usage: SIM=<udid> ios/sim.sh <shot-name> [launch args...]
 # Builds Debug (BUILD=0 skips), installs, launches with the args and saves screenshots/<shot-name>.png.
 # AT=lat,lon moves the simulated rider. FRESH=1 reinstalls (no cached result). LOC=grant|revoke|reset sets location permission (default grant, at downtown Vancouver).
-# ORIENT=landscape|portrait rotates the device first (via the Rotate UI test). THEME=light|dark, DISPLAY_N=3 for the iPhone Duo inner display, WAIT seconds before the shot (default 4).
+# ORIENT=landscape|portrait rotates the device first (via the Rotate UI test). THEME=light|dark, on an iPhone Duo DISPLAY_N=1 (cover) or 3 (inner) is required, WAIT seconds before the shot (default 4).
 # Debug launch args: -api http://127.0.0.1:8080 (local backend), -stop <id>, -search <query>.
 set -e
 cd "$(dirname "$0")"

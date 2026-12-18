@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		2DEDCA6F8B5626F314D28CA1 /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECB84988DCF4510423612868 /* Flow.swift */; };
+		5BFB28BA43BC510EE8DE97DB /* Fold.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E459E0F6E2D552C461BCC6F /* Fold.swift */; };
 		5DDF75ECA3E57068375FBA38 /* Rotate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77EB0FE1C2D55C3E14ED0740 /* Rotate.swift */; };
 		62CF6F086014F1F4598FF019 /* AtkinsonHyperlegibleNext.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E8A0BC2277C17A2C0FB0141D /* AtkinsonHyperlegibleNext.ttf */; };
 		6A4D026881F6624A1708F648 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = DE2E4BC8F3873672162A7E9B /* OFL.txt */; };
@@ -37,6 +38,7 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		1E459E0F6E2D552C461BCC6F /* Fold.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fold.swift; sourceTree = "<group>"; };
 		43C4622A1C9571C8BEC42EA9 /* FmtTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FmtTests.swift; sourceTree = "<group>"; };
 		4D6D3B9BE63A77332FDACF70 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
 		53C573A238CE6BF163793F81 /* Raincity.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Raincity.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -58,6 +60,7 @@
 			isa = PBXGroup;
 			children = (
 				ECB84988DCF4510423612868 /* Flow.swift */,
+				1E459E0F6E2D552C461BCC6F /* Fold.swift */,
 				77EB0FE1C2D55C3E14ED0740 /* Rotate.swift */,
 			);
 			path = RaincityUITests;
@@ -236,6 +239,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2DEDCA6F8B5626F314D28CA1 /* Flow.swift in Sources */,
+				5BFB28BA43BC510EE8DE97DB /* Fold.swift in Sources */,
 				5DDF75ECA3E57068375FBA38 /* Rotate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

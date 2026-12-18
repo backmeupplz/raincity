@@ -25,11 +25,16 @@ struct NearbyView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var phase
     @Environment(\.wide) private var wide
+    @Environment(\.dynamicTypeSize) private var dts
+    /// Accessibility text sizes: the header scrolls with the list, or it fills a landscape phone or a Duo by itself.
+    private var headerInList: Bool { dts.isAccessibilitySize && model.nearby?.lines.isEmpty == false }
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            Rectangle().fill(Color.line).frame(height: 1)
+            if !headerInList {
+                header
+                Rectangle().fill(Color.line).frame(height: 1)
+            }
             content
         }
         .background(Color.surface)
@@ -93,6 +98,10 @@ struct NearbyView: View {
                 EmptyNearby()
             } else {
                 List {
+                    if headerInList {
+                        header.listRowInsets(EdgeInsets()).listRowBackground(Color.clear).listRowSeparatorTint(.line)
+                            .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
+                    }
                     ForEach(n.lines) { line in
                         Button { model.open(line.stop!) } label: { LineRow(line: line, showStop: true) }
                             .accessibilityIdentifier("line")
@@ -131,6 +140,11 @@ struct Wordmark: View {
 struct LocationPrompt: View {
     @Environment(AppModel.self) private var model
     var body: some View {
+        // Scrolls when it doesn't fit: the largest text sizes on a landscape phone or the Duo's cover display.
+        ViewThatFits(in: .vertical) { content; ScrollView { content } }
+    }
+
+    private var content: some View {
         VStack(alignment: .leading, spacing: 20) {
             Text("See when the next bus, SkyTrain or SeaBus leaves from the stops around you.")
                 .font(.ah(22, .semibold, relativeTo: .title2))
@@ -155,6 +169,10 @@ struct LocationPrompt: View {
 struct EmptyNearby: View {
     @Environment(AppModel.self) private var model
     var body: some View {
+        ViewThatFits(in: .vertical) { content; ScrollView { content } }
+    }
+
+    private var content: some View {
         VStack(spacing: 16) {
             Spacer()
             Text("No stops near you").font(.ah(22, .bold, relativeTo: .title2))
@@ -446,7 +464,7 @@ struct SearchView: View {
                 .padding(.horizontal, wide ? 16 : 12)
                 .padding(.top, 8)
                 .padding(.bottom, 8)
-                .background { if wide || !model.query.isEmpty { Color.surface.ignoresSafeArea(edges: .top) } }
+                .background { if wide || !model.query.isEmpty { Color.surface.ignoresSafeArea() } }
                 if !model.query.isEmpty {
                     resultsList
                 } else if wide {
@@ -515,7 +533,7 @@ struct SearchView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
-        .background(Color.surface)
+        .background(Color.surface.ignoresSafeArea()) // covers the map beside it too (Duo status pill, landscape)
         .scrollDismissesKeyboard(.immediately)
     }
 }
@@ -549,12 +567,18 @@ struct ResultRow: View {
 }
 
 struct LocationBanner: View {
+    @Environment(\.dynamicTypeSize) private var dts
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: "location.slash").foregroundStyle(Color.muted)
-            Text("Turn on location to see what’s near you").font(.ah(14, relativeTo: .subheadline))
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 4)
+        // Accessibility text sizes: the button goes under the text, which a side-by-side row squeezed to a word a line.
+        let layout = dts.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: 0)) : AnyLayout(HStackLayout(spacing: 10))
+        layout {
+            HStack(spacing: 10) {
+                Image(systemName: "location.slash").foregroundStyle(Color.muted)
+                Text("Turn on location to see what’s near you").font(.ah(14, relativeTo: .subheadline))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.top, dts.isAccessibilitySize ? 10 : 0)
+            if !dts.isAccessibilitySize { Spacer(minLength: 4) }
             Button("Settings") { UIApplication.shared.open(URL(string: UIApplication.openSettingsURLString)!) }
                 .font(.ah(15, .bold)).foregroundStyle(Color.accent).frame(minHeight: 44)
         }
@@ -569,10 +593,20 @@ struct LocationBanner: View {
 struct StopsMap: View {
     @Environment(AppModel.self) private var model
     @Environment(\.wide) private var wide
-    @State private var camera: MapCameraPosition = .userLocation(fallback: .region(.downtown))
+    @State private var camera: MapCameraPosition
     @State private var region: MKCoordinateRegion?
     @State private var size = CGSize(width: 390, height: 844)
+    @State private var shown: String? // the selected stop the camera went to
     @Namespace private var scope
+
+    /// The first position is fixed when the map is made: one changed on appear loses to `.userLocation` once the
+    /// rider's first fix arrives. So a map made anew (a Duo fold, a split view crossing compact/regular width) opens
+    /// where the last one was left, and one opening on a stop (by link) doesn't follow the rider away from it.
+    init() {
+        let m = AppModel.shared
+        _camera = State(initialValue: m.mapCamera.map { .camera($0) }
+            ?? (m.selectedStop == nil ? .userLocation(fallback: .region(.downtown)) : .region(.downtown)))
+    }
 
     private var visible: [Pin] {
         guard let r = region else { return [] }
@@ -618,12 +652,13 @@ struct StopsMap: View {
             .safeAreaPadding(.bottom, 24)
         }
         .mapScope(scope)
-        .onMapCameraChange(frequency: .onEnd) { region = $0.region }
+        .onMapCameraChange(frequency: .onEnd) { region = $0.region; model.mapCamera = $0.camera; model.mapStop = selected }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .task { await model.loadPins() }
         .onChange(of: selected) { _, id in focus(id) }
-        .onChange(of: model.stops[selected ?? ""]?.stop.id) { _, _ in if region == nil { focus(selected) } }
-        .onAppear { focus(selected) }
+        // A stop opened by link before anything knew where it is: go there once it loads.
+        .onChange(of: model.stops[selected ?? ""]?.stop.id) { _, _ in if shown != selected { focus(selected) } }
+        .onAppear { if selected != model.mapStop || model.mapCamera == nil { focus(selected) } else { shown = selected } }
     }
 
     private func focus(_ id: String?) {
@@ -631,6 +666,7 @@ struct StopsMap: View {
         let info = model.stops[id]?.stop ?? model.hints[id] ?? model.nearby?.stops.first { $0.id == id }
         guard let c = model.pins.first(where: { $0.id == id })?.coordinate
                 ?? info.map({ CLLocationCoordinate2D(latitude: $0.lat, longitude: $0.lon) }) else { return }
+        shown = id
         let span = max(region?.span.latitudeDelta ?? 0.01, 0.004)
         withAnimation(.easeOut(duration: 0.2)) {
             camera = .region(.init(center: c, span: .init(latitudeDelta: min(span, 0.012), longitudeDelta: min(span, 0.012))))

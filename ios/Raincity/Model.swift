@@ -1,6 +1,8 @@
 import CoreLocation
 import Foundation
+import MapKit
 import Observation
+import SwiftUI // MapCamera
 
 // MARK: API types (SPEC "API")
 
@@ -139,9 +141,16 @@ final class AppModel {
     }()
 
     // Navigation lives here, above every layout, so rotation, split view and folding keep it.
-    var path: [Route] = []
+    var path: [Route] = [] {
+        // Leaving search by Back: the next map opens on the rider again (SPEC "Map + search").
+        didSet { if oldValue.contains(.search) && !path.contains(.search) { mapCamera = nil } }
+    }
     var query = ""
     var focusSearch = false // one-shot: the Nearby search field opens search with the keyboard up
+    /// Where the map was last left, and the stop selected then: a map made anew (folding a Duo, a split view
+    /// crossing compact/regular width) opens there instead of on the rider.
+    var mapCamera: MapCamera?
+    var mapStop: String?
 
     var nearby: NearbyResponse?
     var nearbyFresh = false
