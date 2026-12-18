@@ -8,7 +8,7 @@
 # fastlane/metadata/android/en-US/changelogs/<versionCode>.txt, the notes Play and the App Store show.
 # The same file in fastlane/metadata/android/<language>/changelogs/ holds that language's notes (English otherwise).
 # Run by hand (Actions → Release → Run workflow): dry-run builds everything and publishes nothing,
-# testflight-only uploads the iPhone build without submitting it, full is what a published release does.
+# testflight-only uploads the iPhone build without submitting it, play-only ships Android alone, full is what a published release does.
 # Secrets: KEYSTORE_PROPERTIES, UPLOAD_JKS, PLAY_SERVICE_ACCOUNT_JSON, ASC_KEY_P8 (the .p8 key), GH_MIRROR_TOKEN
 # (GitHub token with repo scope, for the GitHub release).
 # A step whose secret is missing is skipped with a warning.
@@ -25,7 +25,7 @@ on:
       mode:
         description: What to publish
         type: choice
-        options: [dry-run, testflight-only, full]
+        options: [dry-run, testflight-only, play-only, full]
         default: dry-run
 permissions:
   contents: write # attach the APK
@@ -125,6 +125,9 @@ jobs:
 
   ios:
     needs: version
+    # play-only ships Android alone, e.g. while Apple still reviews the previous version (a full run would cancel that review).
+    # The later full release of the same tag then has its Google Play step refused (version code already used); that's expected.
+    if: inputs.mode != 'play-only'
     runs-on: macos-26
     # The first release with every locale's 120 screenshots waits for the build, then uploads them all
     timeout-minutes: 180

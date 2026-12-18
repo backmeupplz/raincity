@@ -1,0 +1,1 @@
+The search field is now always at the top of Nearby, and a map button opens the map. Bus stops and SkyTrain stations share one style on the map, and bus stops show at every zoom. Better layouts for tablets, foldables and phones in landscape, and for the largest font sizes.
