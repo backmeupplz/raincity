@@ -1,0 +1,15 @@
+Raincity Transit shows you when the next bus, SkyTrain, SeaBus or West Coast Express leaves from the stops around you in Metro Vancouver. Open it and the list is already there: for every line nearby it picks the closest stop that serves it and counts the next few departures down in minutes, so you can tell at a glance whether you have time for a coffee or should start walking.
+
+Bus times are live wherever the buses report where they are, and a small signal mark shows which times are tracked. SkyTrain, SeaBus and West Coast Express times come from the published schedule and say so. While you're looking at the list it keeps itself up to date, and when you open the app it shows your last list right away while it finds where you are, so you never wait on an empty screen.
+
+Tap a line to open its stop, with every route that serves it and the next five departures for each. You can share a stop with a link that opens straight to it.
+
+If you'd rather not share your location, or you're planning a trip from somewhere else, the map shows every stop and station in the region, and the search finds a stop by its name, by the five-digit number on the stop sign, or by a route that stops there.
+
+Raincity Transit works on phones, tablets and foldables. On a wide screen the map sits next to the list, and the app follows your light or dark theme and your font size. There is no account to make, no ads and no tracking, and it doesn't need Google Play services. Your location is only used to look up the stops near you and is never stored.
+
+Raincity Transit is free and open source under the MIT License. The code for the apps, the website and the server is public at git.borodutch.com/backmeupplz/raincity, so anyone can check what it does with their location, report a problem or suggest a change.
+
+Raincity Transit is an independent app. It is not made by, affiliated with or endorsed by TransLink.
+
+Route and arrival data used in this product or service is provided by permission of TransLink.

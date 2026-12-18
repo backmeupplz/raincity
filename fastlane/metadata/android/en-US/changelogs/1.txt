@@ -1,0 +1,1 @@
+The first release of Raincity Transit. Open it to see the next departures from the stops around you in Metro Vancouver, with live bus times where buses report their position, a map of every stop and station, and search by stop name, stop number or route.
