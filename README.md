@@ -11,4 +11,8 @@ Run locally: `cd server && TRANSLINK_API_KEY=... cargo run --release` (the key i
 
 Deploys: Tugport service `raincity.app` on hetzner-main rebuilds from `Dockerfile` on every push to `main` that touches `server/`, `web/` or the Dockerfile.
 
-Route and arrival data used in this product or service is provided by permission of TransLink.
+Route and arrival data used in this product or service is provided by permission of TransLink. Raincity Transit is independent and not affiliated with TransLink.
+
+## License
+
+Open source under the [MIT License](LICENSE). The source lives at https://git.borodutch.com/backmeupplz/raincity, mirrored to https://github.com/backmeupplz/raincity. Transit data stays under TransLink's open data terms, and the bundled Atkinson Hyperlegible Next font under the SIL Open Font License.
