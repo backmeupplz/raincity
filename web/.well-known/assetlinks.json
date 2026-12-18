@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.borodutch.raincity",
+    "sha256_cert_fingerprints": ["FF:91:C3:C4:B3:BA:8C:F1:56:C7:21:8C:DE:FD:E2:5E:F2:2F:85:87:0F:83:71:69:89:01:AA:4F:E3:C9:12:B7"]
+  }
+}]
