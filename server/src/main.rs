@@ -289,18 +289,22 @@ async fn nearby(State(app): S, Query(q): Query<NearQ>) -> Response {
     places.truncate(15);
     let mut seen: HashMap<(u16, String), ()> = HashMap::new();
     let mut lines = Vec::new();
-    for &(p, dist) in &places {
+    let mut used = vec![false; places.len()];
+    for (i, &(p, dist)) in places.iter().enumerate() {
         for (route, headsign, deps) in lines_at(&f, &rt, p, 90 * 60, 3) {
             if deps.is_empty() || seen.insert((route, headsign.clone()), ()).is_some() {
                 continue;
             }
+            used[i] = true;
             let mut l = line_json(&f, route, &headsign, &deps);
             l["stop"] = place_json(&f, p, Some(dist));
             l["stop"].as_object_mut().unwrap().remove("routes");
             lines.push(l);
         }
     }
-    let stops: Vec<Value> = places.iter().map(|&(p, d)| place_json(&f, p, Some(d))).collect();
+    // Clients title the screen "Near <first stop>", so list only stops that something leaves from (all of them if none do).
+    let any = used.contains(&true);
+    let stops: Vec<Value> = places.iter().zip(&used).filter(|(_, u)| **u || !any).map(|(&(p, d), _)| place_json(&f, p, Some(d))).collect();
     json_resp(json!({"now": now(), "live": rt.feed_ts, "lines": lines, "stops": stops}), t, "no-store")
 }
 

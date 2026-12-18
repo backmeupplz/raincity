@@ -37,6 +37,8 @@ The main screen in one request. Every line (route + direction) near the rider, e
 }
 ```
 
+`stops` lists, nearest first, only the places at least one of `lines` leaves from (every nearby place when `lines` is empty), so `stops[0]` is the right name for "Near …".
+
 ### `GET /api/stops/{id}`
 
 One stop (or station: platform ids resolve to their station), all of its lines, up to 5 departures each in the next 3 hours, soonest line first. Same `line` shape without `stop`. Response: `{now, live, stop: {id, code, name, lat, lon, kind, routes}, lines: [...]}`. 404 `{"error": "unknown stop"}`.
