@@ -7,6 +7,7 @@ self.addEventListener("fetch", (e) => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;
   if (u.pathname.startsWith("/api/") && u.pathname !== "/api/stops") return;
+  if (u.pathname.startsWith("/privacy")) return; // its own page, not the app shell
   const key = e.request.mode === "navigate" ? "/" : e.request;
   e.respondWith(caches.open(CACHE).then(async (c) => {
     const hit = await c.match(key);

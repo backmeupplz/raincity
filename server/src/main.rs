@@ -81,6 +81,7 @@ async fn main() {
         .route("/api/search", get(search))
         .route("/api/health", get(health))
         .with_state(app)
+        .route_service("/privacy", ServeFile::new(format!("{web}/privacy.html")))
         .fallback_service(ServeDir::new(&web).fallback(ServeFile::new(format!("{web}/index.html"))))
         // Static files revalidate (cheap 304s) so Cloudflare and browsers never keep an old app.js;
         // the service worker is what makes repeat loads instant.

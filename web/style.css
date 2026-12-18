@@ -89,6 +89,7 @@ body.mapview .mappane { display: block; height: 100%; }
 .about h2 { color: var(--ink); font-size: 16px; margin: 0 0 8px; }
 .about p { margin: 0 0 10px; }
 .about .legal { font-size: 12px; margin-top: 16px; }
+.about a { color: var(--accent); }
 
 .skel { height: 72px; border-bottom: 1px solid var(--line); position: relative; }
 .skel::before, .skel::after { content: ""; position: absolute; left: 16px; top: 20px; width: 48px; height: 32px; border-radius: 8px; background: var(--line); }
