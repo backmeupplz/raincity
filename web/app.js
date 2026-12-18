@@ -294,7 +294,7 @@ async function rasterMap(stopsP) {
     me(p) { me ? me.setLatLng(ll(p)) : (me = L.marker(ll(p), { icon: L.divIcon({ className: "me", iconSize: [16, 16] }), interactive: false }).addTo(m)); },
     jump(p, z) { m.setView(ll(p), z); },
     focus(p) {
-      sel ? sel.setLatLng(ll(p)) : (sel = L.circleMarker(ll(p), { radius: 10, weight: 3, color: surface, fillColor: accent, fillOpacity: 1, interactive: false }).addTo(m));
+      sel ? sel.setLatLng(ll(p)) : (sel = L.circleMarker(ll(p), { renderer: r, radius: 10, weight: 3, color: surface, fillColor: accent, fillOpacity: 1, interactive: false }).addTo(m));
       m.setView(ll(p), Math.max(m.getZoom(), 16));
     },
     resize() { m.invalidateSize(); },
