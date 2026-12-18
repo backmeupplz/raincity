@@ -442,7 +442,7 @@ impl Feed {
             let mut f = z.by_index(i).map_err(|e| e.to_string())?;
             let mut buf = Vec::with_capacity(f.size() as usize);
             std::io::Read::read_to_end(&mut f, &mut buf).map_err(|e| e.to_string())?;
-            let name = f.name().rsplit('/').next().unwrap_or("").to_string();
+            let name = f.name().map_err(|e| e.to_string())?.rsplit('/').next().unwrap_or("").to_string();
             files.insert(name, buf);
         }
         Feed::load(&|n| files.get(n).map(|v| v.as_slice()))
