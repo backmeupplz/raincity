@@ -1,0 +1,79 @@
+# Regenerate Raincity.xcodeproj with `xcodegen` after editing (the generated project is checked in).
+name: Raincity
+options:
+  bundleIdPrefix: com.borodutch
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+targets:
+  Raincity:
+    type: application
+    platform: iOS
+    sources: [Raincity]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.borodutch.raincity
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: Raincity/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Raincity/Info.plist
+      properties:
+        CFBundleDisplayName: Raincity
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen:
+          UIColorName: ""
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UIAppFonts: [AtkinsonHyperlegibleNext.ttf]
+        NSLocationWhenInUseUsageDescription: Raincity uses your location to show departures from the stops around you.
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        CFBundleURLTypes:
+          - CFBundleURLName: com.borodutch.raincity
+            CFBundleURLSchemes: [raincity]
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+  RaincityTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [RaincityTests]
+    dependencies:
+      - target: Raincity
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+  RaincityUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [RaincityUITests]
+    dependencies:
+      - target: Raincity
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Raincity
+schemes:
+  Raincity:
+    build:
+      targets:
+        Raincity: all
+    test:
+      targets: [RaincityTests, RaincityUITests]

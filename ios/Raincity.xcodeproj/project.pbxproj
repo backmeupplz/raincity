@@ -1,0 +1,534 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2DEDCA6F8B5626F314D28CA1 /* Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = ECB84988DCF4510423612868 /* Flow.swift */; };
+		5DDF75ECA3E57068375FBA38 /* Rotate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77EB0FE1C2D55C3E14ED0740 /* Rotate.swift */; };
+		62CF6F086014F1F4598FF019 /* AtkinsonHyperlegibleNext.ttf in Resources */ = {isa = PBXBuildFile; fileRef = E8A0BC2277C17A2C0FB0141D /* AtkinsonHyperlegibleNext.ttf */; };
+		6A4D026881F6624A1708F648 /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = DE2E4BC8F3873672162A7E9B /* OFL.txt */; };
+		6C92512982B7F4364334AB26 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9A1CCDB612D88DA440AB32F /* App.swift */; };
+		8BD8CBAF43F903B516FFEB6A /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4D6D3B9BE63A77332FDACF70 /* Views.swift */; };
+		8DCF98B41173D2C0DDA44ED2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 9F1CE9CADB82B77928AF785E /* PrivacyInfo.xcprivacy */; };
+		B6AF0323661723FD8D12AB6C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 740DF285EBFD6D7BFDB5D752 /* Assets.xcassets */; };
+		B74F02EF6C9B0133EA4BE029 /* FmtTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43C4622A1C9571C8BEC42EA9 /* FmtTests.swift */; };
+		F27CC348448A60312BF96F0D /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 834C26DC0AE7DBC47ACE88DF /* Model.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		EE5B3F76D13FCAE1C7835322 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FF3238CFF448FB907ED1A801 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB4B38246AA04F204EAB7C0A;
+			remoteInfo = Raincity;
+		};
+		FFBCF94523CCD4971D3B4984 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = FF3238CFF448FB907ED1A801 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AB4B38246AA04F204EAB7C0A;
+			remoteInfo = Raincity;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		43C4622A1C9571C8BEC42EA9 /* FmtTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FmtTests.swift; sourceTree = "<group>"; };
+		4D6D3B9BE63A77332FDACF70 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		53C573A238CE6BF163793F81 /* Raincity.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Raincity.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5980627E4289880F06833CDC /* RaincityUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RaincityUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		740DF285EBFD6D7BFDB5D752 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		77EB0FE1C2D55C3E14ED0740 /* Rotate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Rotate.swift; sourceTree = "<group>"; };
+		834C26DC0AE7DBC47ACE88DF /* Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
+		9F1CE9CADB82B77928AF785E /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A56B26B2F4DBA6F4981C474B /* RaincityTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = RaincityTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		C9A1CCDB612D88DA440AB32F /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		CB4819EDEF53F5B84C99631B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		DE2E4BC8F3873672162A7E9B /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
+		E8A0BC2277C17A2C0FB0141D /* AtkinsonHyperlegibleNext.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = AtkinsonHyperlegibleNext.ttf; sourceTree = "<group>"; };
+		ECB84988DCF4510423612868 /* Flow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flow.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		13D397BF2FDD3F47A4AFFCAE /* RaincityUITests */ = {
+			isa = PBXGroup;
+			children = (
+				ECB84988DCF4510423612868 /* Flow.swift */,
+				77EB0FE1C2D55C3E14ED0740 /* Rotate.swift */,
+			);
+			path = RaincityUITests;
+			sourceTree = "<group>";
+		};
+		17686ECAF47120FA49BBAEC7 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				E8A0BC2277C17A2C0FB0141D /* AtkinsonHyperlegibleNext.ttf */,
+				DE2E4BC8F3873672162A7E9B /* OFL.txt */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
+		34BA20D1B1116320F5B932DD /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				53C573A238CE6BF163793F81 /* Raincity.app */,
+				A56B26B2F4DBA6F4981C474B /* RaincityTests.xctest */,
+				5980627E4289880F06833CDC /* RaincityUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5993A3903C067740E36DD9D4 /* RaincityTests */ = {
+			isa = PBXGroup;
+			children = (
+				43C4622A1C9571C8BEC42EA9 /* FmtTests.swift */,
+			);
+			path = RaincityTests;
+			sourceTree = "<group>";
+		};
+		65592BE642553D92F936876B /* Raincity */ = {
+			isa = PBXGroup;
+			children = (
+				C9A1CCDB612D88DA440AB32F /* App.swift */,
+				740DF285EBFD6D7BFDB5D752 /* Assets.xcassets */,
+				CB4819EDEF53F5B84C99631B /* Info.plist */,
+				834C26DC0AE7DBC47ACE88DF /* Model.swift */,
+				9F1CE9CADB82B77928AF785E /* PrivacyInfo.xcprivacy */,
+				4D6D3B9BE63A77332FDACF70 /* Views.swift */,
+				17686ECAF47120FA49BBAEC7 /* Fonts */,
+			);
+			path = Raincity;
+			sourceTree = "<group>";
+		};
+		9BE52716CD8F8EA25574923C = {
+			isa = PBXGroup;
+			children = (
+				65592BE642553D92F936876B /* Raincity */,
+				5993A3903C067740E36DD9D4 /* RaincityTests */,
+				13D397BF2FDD3F47A4AFFCAE /* RaincityUITests */,
+				34BA20D1B1116320F5B932DD /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		97AD65755B67A865781CE7B4 /* RaincityTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 70EEA94697653062CC4ACF1C /* Build configuration list for PBXNativeTarget "RaincityTests" */;
+			buildPhases = (
+				997D8332B9446E01A93CD05E /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				752BF0E9B0711B2BCD101CCD /* PBXTargetDependency */,
+			);
+			name = RaincityTests;
+			packageProductDependencies = (
+			);
+			productName = RaincityTests;
+			productReference = A56B26B2F4DBA6F4981C474B /* RaincityTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AB4B38246AA04F204EAB7C0A /* Raincity */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = BA5036C4E1A389BE66EB6E12 /* Build configuration list for PBXNativeTarget "Raincity" */;
+			buildPhases = (
+				2002DB97650FDD6E125844E9 /* Sources */,
+				1669D7CB8C9DE78C99377185 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Raincity;
+			packageProductDependencies = (
+			);
+			productName = Raincity;
+			productReference = 53C573A238CE6BF163793F81 /* Raincity.app */;
+			productType = "com.apple.product-type.application";
+		};
+		F0EDBC46573CF524306E80FE /* RaincityUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = DABECD2CC76B4AF7B9630151 /* Build configuration list for PBXNativeTarget "RaincityUITests" */;
+			buildPhases = (
+				883C38A7212B3D55B4F4A94B /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				4646DB9EF1B209AFD8362508 /* PBXTargetDependency */,
+			);
+			name = RaincityUITests;
+			packageProductDependencies = (
+			);
+			productName = RaincityUITests;
+			productReference = 5980627E4289880F06833CDC /* RaincityUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		FF3238CFF448FB907ED1A801 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					F0EDBC46573CF524306E80FE = {
+						TestTargetID = AB4B38246AA04F204EAB7C0A;
+					};
+				};
+			};
+			buildConfigurationList = 4CA3A94A8823EF4B88EDBD62 /* Build configuration list for PBXProject "Raincity" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 9BE52716CD8F8EA25574923C;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 34BA20D1B1116320F5B932DD /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				AB4B38246AA04F204EAB7C0A /* Raincity */,
+				97AD65755B67A865781CE7B4 /* RaincityTests */,
+				F0EDBC46573CF524306E80FE /* RaincityUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		1669D7CB8C9DE78C99377185 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B6AF0323661723FD8D12AB6C /* Assets.xcassets in Resources */,
+				62CF6F086014F1F4598FF019 /* AtkinsonHyperlegibleNext.ttf in Resources */,
+				6A4D026881F6624A1708F648 /* OFL.txt in Resources */,
+				8DCF98B41173D2C0DDA44ED2 /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2002DB97650FDD6E125844E9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				6C92512982B7F4364334AB26 /* App.swift in Sources */,
+				F27CC348448A60312BF96F0D /* Model.swift in Sources */,
+				8BD8CBAF43F903B516FFEB6A /* Views.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		883C38A7212B3D55B4F4A94B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				2DEDCA6F8B5626F314D28CA1 /* Flow.swift in Sources */,
+				5DDF75ECA3E57068375FBA38 /* Rotate.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		997D8332B9446E01A93CD05E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B74F02EF6C9B0133EA4BE029 /* FmtTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		4646DB9EF1B209AFD8362508 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB4B38246AA04F204EAB7C0A /* Raincity */;
+			targetProxy = FFBCF94523CCD4971D3B4984 /* PBXContainerItemProxy */;
+		};
+		752BF0E9B0711B2BCD101CCD /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AB4B38246AA04F204EAB7C0A /* Raincity */;
+			targetProxy = EE5B3F76D13FCAE1C7835322 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		002BF700704780013225D587 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Raincity/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.borodutch.raincity;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		0CDFADFFA7E12C927451AA18 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.borodutch.RaincityUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Raincity;
+			};
+			name = Debug;
+		};
+		4BA125EF301EFA6A7593FDCF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Raincity/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.borodutch.raincity;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		66C665D395945F50CAE1B803 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.borodutch.RaincityUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Raincity;
+			};
+			name = Release;
+		};
+		91BF96D12E9A46D8EC552A04 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		BA1DFA11E8A5971A93A6AC5A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.borodutch.RaincityTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Raincity.app/Raincity";
+			};
+			name = Debug;
+		};
+		EA7DDDAC160811724679DB6A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.borodutch.RaincityTests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Raincity.app/Raincity";
+			};
+			name = Release;
+		};
+		F39D2E1302BDF326FA9A489A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4CA3A94A8823EF4B88EDBD62 /* Build configuration list for PBXProject "Raincity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				F39D2E1302BDF326FA9A489A /* Debug */,
+				91BF96D12E9A46D8EC552A04 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		70EEA94697653062CC4ACF1C /* Build configuration list for PBXNativeTarget "RaincityTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BA1DFA11E8A5971A93A6AC5A /* Debug */,
+				EA7DDDAC160811724679DB6A /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		BA5036C4E1A389BE66EB6E12 /* Build configuration list for PBXNativeTarget "Raincity" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				002BF700704780013225D587 /* Debug */,
+				4BA125EF301EFA6A7593FDCF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		DABECD2CC76B4AF7B9630151 /* Build configuration list for PBXNativeTarget "RaincityUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0CDFADFFA7E12C927451AA18 /* Debug */,
+				66C665D395945F50CAE1B803 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = FF3238CFF448FB907ED1A801 /* Project object */;
+}
