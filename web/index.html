@@ -45,22 +45,18 @@
       <button class="iconbtn" id="mapbtn" aria-label="Map" data-nav="/map">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>
       </button>
-      <button class="iconbtn" id="searchbtn" aria-label="Search stops">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
-      </button>
     </header>
-    <form class="search" id="search" hidden role="search">
+    <form class="search" id="search" role="search">
       <input id="q" type="search" placeholder="Stop name, number or route" autocomplete="off" enterkeyhint="search" aria-label="Search stops">
-      <button type="button" class="link" id="searchclose">Cancel</button>
+      <button type="button" class="link" id="searchclose" hidden>Cancel</button>
     </form>
     <div class="content" id="content">
       <div id="view" aria-live="polite"><!--view--><div class="intro"><h1>Next bus and SkyTrain times near you</h1><p>Raincity Transit finds where you are and shows when the next bus, SkyTrain, SeaBus or West Coast Express leaves from the stops around you in Metro Vancouver.</p></div><!--/view--></div>
       <footer class="about">
-        <h2>About Raincity Transit</h2>
-        <p>Open Raincity Transit and it shows every line that stops near you, taken from the closest stop that serves it, with the next few departures counted down in minutes. Bus times are live wherever TransLink's vehicles report their position, and SkyTrain, SeaBus and West Coast Express times come from the published schedule.</p>
-        <p>If you'd rather not share your location, the map and search find any stop by name, by its five-digit stop number or by route. There's nothing to sign up for and no ads, and the whole app loads in a fraction of a second.</p>
-        <p class="stores">Raincity Transit for Android phones and tablets is on <a href="https://play.google.com/store/apps/details?id=com.borodutch.raincity">Google Play</a>. The iPhone and iPad app is on its way to the App Store, and until then you can add this page to your home screen.</p>
-        <p class="legal">Route and arrival data used in this product or service is provided by permission of TransLink. Raincity Transit is an independent app and is not affiliated with TransLink. <a href="/privacy">Privacy and support</a> · <a href="https://git.borodutch.com/backmeupplz/raincity">Source code</a> (MIT).</p>
+        <p>Next bus, SkyTrain, SeaBus and West Coast Express departures from the stops around you. Live bus times, no sign-up, no ads.</p>
+        <!-- Store badges: add the App Store badge next to this one once the iOS app is approved. -->
+        <div class="stores"><a href="https://play.google.com/store/apps/details?id=com.borodutch.raincity"><img src="/google-play.png" alt="Get it on Google Play" width="155" height="60"></a></div>
+        <p class="legal">Route and arrival data used in this product or service is provided by permission of TransLink. Raincity Transit is an independent app and is not affiliated with TransLink. <a href="/privacy">Privacy and support</a> · <a href="https://git.borodutch.com/backmeupplz/raincity">Source code</a> (MIT). Google Play and the Google Play logo are trademarks of Google LLC.</p>
       </footer>
     </div>
   </section>

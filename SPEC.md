@@ -62,7 +62,7 @@ Every stop/station for the map: `{version, stops: [[id, name, lat, lon, kind], .
 - Opens straight into the list. Ask for location on first launch with one sentence of context. While waiting for a fix, show the last cached nearby result (persisted) dimmed with "Updating…", never a spinner on an empty screen.
 - Use a coarse/last-known fix first and refine; re-request `/api/nearby` when the rider moves >75 m.
 - Refresh every 20 s while visible, pull-to-refresh, and on return to foreground. Countdown minutes recompute every 10 s locally between fetches.
-- Header: wordmark "Raincity" (left), search button (right). Under it, one muted line: "Near Howe St & W Georgia St" (the nearest stop's name with its direction word dropped) and "Live · updated 12 s ago" or "Scheduled times" when `live` is 0.
+- Header: wordmark "Raincity" (left), map button (right; it becomes a list button on the map). Under it, the search field, always visible on the list and on the map. Under that, one muted line: "Near Howe St & W Georgia St" (the nearest stop's name with its direction word dropped) and "Live · updated 12 s ago" or "Scheduled times" when `live` is 0.
 - **Line row** (the core element, ~72 pt tall):
   - left: route badge, a rounded rectangle (radius 8) in `color` with `text` colour, bold, min-width 44. Rail badges use the short form: "Expo", "Millennium", "Canada", "WCE"; SeaBus "SeaBus".
   - middle: headsign as the title (17 pt semibold, one line, truncated); below it the stop name and distance, muted 13 pt ("Burrard St @ Robson St · 144 m"; drop the "Northbound " etc. prefix and show the direction as an arrow glyph only if useful).
@@ -71,10 +71,10 @@ Every stop/station for the map: `{version, stops: [[id, name, lat, lon, kind], .
 - Empty state (no lines within 1.5 km, e.g. outside Metro Vancouver): "No stops near you" + a button that opens the map.
 - Bottom of the list: the TransLink attribution line, muted, 12 pt.
 
-### 2. Map + search (shown when location is denied/unavailable, and from the search button)
+### 2. Map + search (shown when location is denied/unavailable, and from the map button)
 
-- Full-screen map centred on downtown Vancouver (49.2827, -123.1207, zoom 13) or on the rider. Stop pins from `/api/stops`: small dots (bus = ink, rail = accent ring, bigger) shown from zoom ≥ 14 for bus, always for rail stations. Cluster or hide bus dots below zoom 14 so the map stays fast.
-- Floating search field at the top: debounced 150 ms, `/api/search`, results list replaces the map content while typing. Row: stop name, "Stop 50030 · 2, 44, 99", distance if known.
+- Full-screen map centred on downtown Vancouver (49.2827, -123.1207, zoom 13) or on the rider. Stop pins from `/api/stops`, bus and rail in one style: an accent ring on a surface fill, rail stations bigger with a thicker ring. Both show at every zoom, so bus stops are visible without location at the default zoom 13; bus dots shrink at low zoom (about 2 px radius at 10–13, 6 px at 17) so the map stays readable. The selected stop is a filled accent dot.
+- Floating search field at the top (the same field as on Nearby): debounced 150 ms, `/api/search`, results list replaces the map content while typing. Row: stop name, "Stop 50030 · 2, 44, 99", distance if known.
 - Tap a pin or a result → Stop screen.
 - If location is denied, show a slim banner "Turn on location to see what's near you" with a button to the system settings.
 

@@ -84,8 +84,10 @@ function startLocation() {
       if (moved) loadNearby();
     },
     (e) => {
+      const first = S.locState === "asking";
       S.locState = e.code === 1 ? "denied" : "unavailable";
-      if (route().view === "nearby" && !S.nearby) go("/map", true); else render();
+      // Only the first failure jumps to the map; later timeouts mustn't yank someone off the list.
+      if (first && route().view === "nearby" && !S.nearby) go("/map", true); else render();
     },
     { enableHighAccuracy: true, maximumAge: 30000, timeout: 20000 },
   );
@@ -148,7 +150,7 @@ function viewNearby() {
   if (S.locState === "denied") banner = '<div class="banner">Location is off, so these are the stops near your last position. Turn location on for this site, or use the map.</div>';
   if (!n) {
     if (S.locState === "asking") return '<div class="status">Finding where you are…</div><ul class="rows">' + '<li class="skel"></li>'.repeat(6) + "</ul>";
-    return `<div class="empty"><h2>Where are you?</h2>Allow location to see what's leaving near you, or find a stop on the map.<br><button class="btn" data-nav="/map">Open the map</button></div>`;
+    return `<div class="empty"><h2>Where are you?</h2>Allow location to see what's leaving near you, or search for a stop above.<br><button class="btn" data-nav="/map">Open the map</button></div>`;
   }
   const first = n.lines[0]?.stop || n.stops?.[0];
   const where = first ? `Near <b>${esc(near(first.name))}</b>` : "";
@@ -181,7 +183,8 @@ function viewResults() {
 
 function render() {
   const r = route();
-  const searching = !$("#search").hidden;
+  const searching = !!S.query;
+  $("#searchclose").hidden = !searching && document.activeElement !== $("#q");
   document.body.classList.toggle("mapview", r.view === "map" && !searching);
   const mb = $("#mapbtn");
   mb.dataset.nav = r.view === "map" ? "/" : "/map";
@@ -227,12 +230,13 @@ document.addEventListener("click", async (e) => {
 });
 
 let debounce;
-$("#searchbtn").onclick = () => { $("#search").hidden = false; $("#q").focus(); render(); };
+$("#q").onfocus = () => { $("#searchclose").hidden = false; };
+$("#q").onblur = () => { if (!S.query) $("#searchclose").hidden = true; };
 $("#searchclose").onclick = () => closeSearch(true);
 $("#search").onsubmit = (e) => { e.preventDefault(); search(S.query); };
 $("#q").oninput = (e) => { S.query = e.target.value; clearTimeout(debounce); debounce = setTimeout(() => search(S.query), 150); };
 function closeSearch(rerender) {
-  $("#search").hidden = true; $("#q").value = ""; S.query = ""; S.results = null;
+  $("#q").value = ""; $("#q").blur(); S.query = ""; S.results = null;
   if (rerender) render();
 }
 
@@ -267,22 +271,24 @@ function ensureMap() {
 async function rasterMap(stopsP) {
   loadCss(`${LEAFLET}.css`);
   await loadJs(`${LEAFLET}.js`);
-  const L = window.L, { ink, accent, surface } = colors();
+  const L = window.L, { accent, surface } = colors();
   const ll = ([lon, lat]) => [lat, lon];
   const m = L.map("map", { zoomControl: false, preferCanvas: true }).setView(ll(S.loc || DOWNTOWN), S.loc ? 15 : 13);
   L.control.zoom({ position: "bottomright" }).addTo(m);
   // ponytail: OSM's own tiles, fine for this low-volume fallback; move to a hosted raster source if it gets traffic.
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(m);
-  const r = L.canvas({ padding: 0.3, tolerance: HIT }), bus = L.layerGroup(), rail = L.layerGroup().addTo(m);
+  const r = L.canvas({ padding: 0.3, tolerance: HIT }), bus = L.layerGroup().addTo(m), rail = L.layerGroup().addTo(m);
+  // Every stop is a ring in the accent colour on a surface fill; stations are bigger and bolder.
+  const busR = () => Math.min(6, Math.max(2, m.getZoom() - 11));
   for (const [id, name, lat, lon, kind] of (await stopsP).stops) {
     const b = kind === "bus";
-    const mk = L.circleMarker([lat, lon], { renderer: r, radius: b ? 4 : 7, weight: b ? 1.5 : 3, color: b ? surface : accent, fillColor: b ? ink : surface, fillOpacity: 1 });
+    const mk = L.circleMarker([lat, lon], { renderer: r, radius: b ? busR() : 7, weight: b ? 1.5 : 3, color: accent, fillColor: surface, fillOpacity: 1 });
     mk.on("click", () => openStop(id));
     if (!b) mk.bindTooltip(name, { direction: "bottom", offset: [0, 8] });
     (b ? bus : rail).addLayer(mk);
   }
-  const sync = () => (m.getZoom() >= 15 ? bus.addTo(m) : bus.remove());
-  m.on("zoomend", sync); sync();
+  rail.eachLayer((l) => l.bringToFront());
+  m.on("zoomend", () => bus.eachLayer((l) => l.setRadius(busR())));
   let me, sel;
   return {
     me(p) { me ? me.setLatLng(ll(p)) : (me = L.marker(ll(p), { icon: L.divIcon({ className: "me", iconSize: [16, 16] }), interactive: false }).addTo(m)); },
@@ -312,8 +318,10 @@ async function vectorMap(stopsP) {
     const { ink, accent, surface } = colors();
     map.addSource("stops", { type: "geojson", data: fc });
     map.addSource("sel", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addLayer({ id: "bus", type: "circle", source: "stops", minzoom: 14, filter: ["==", ["get", "kind"], "bus"],
-      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 14, 3, 17, 6], "circle-color": ink, "circle-stroke-color": surface, "circle-stroke-width": 1.5 } });
+    // Every stop is a ring in the accent colour on a surface fill; stations are bigger and bolder.
+    map.addLayer({ id: "bus", type: "circle", source: "stops", filter: ["==", ["get", "kind"], "bus"],
+      paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 1.5, 13, 2.5, 17, 6], "circle-color": surface, "circle-stroke-color": accent,
+        "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 14, 2] } });
     map.addLayer({ id: "rail", type: "circle", source: "stops", filter: ["!=", ["get", "kind"], "bus"],
       paint: { "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 4, 16, 9], "circle-color": surface, "circle-stroke-color": accent, "circle-stroke-width": 3 } });
     map.addLayer({ id: "rail-label", type: "symbol", source: "stops", minzoom: 12, filter: ["!=", ["get", "kind"], "bus"],
@@ -355,7 +363,7 @@ function mapFocus(stop) { M?.focus([stop.lon, stop.lat]); }
 
 // ---------- refresh ----------
 
-setInterval(() => { if (!document.hidden && $("#search").hidden) render(); }, 10000);
+setInterval(() => { if (!document.hidden && !S.query) render(); }, 10000);
 setInterval(() => {
   if (document.hidden) return;
   const r = route();
