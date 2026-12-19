@@ -1,4 +1,4 @@
-FROM rust:1.100-slim-bookworm@sha256:e3036f29d25b7c8ff3f27766a8cf672ccb288e352a830952b027cd8bd929476e AS build
+FROM rust:1.100-slim-bookworm@sha256:47145dcd375f5f2a29b245a79009b5a341c6001cf42e9bff5f5e5ab9f4abf16a AS build
 WORKDIR /src
 COPY server/ server/
 ARG CARGO_BUILD_JOBS=2
