@@ -1,5 +1,5 @@
 """Checks for the shared release scripts: python3 -m unittest discover -s .github/scripts"""
-import contextlib, hashlib, io, json, os, subprocess, sys, tempfile, unittest
+import contextlib, hashlib, io, json, os, subprocess, sys, tempfile, unittest, urllib.error
 from unittest import mock
 
 os.environ.setdefault("APP_STORE_APP_ID", "1")
@@ -7,13 +7,16 @@ os.environ.setdefault("ASC_KEY_ID", "KEY")
 os.environ.setdefault("ASC_ISSUER_ID", "issuer")
 sys.path.insert(0, os.path.dirname(__file__))
 import appstore, fdroid, listings, notes
-IPHONE, IPAD = listings.DISPLAYS[""][0], listings.DISPLAYS["ipad-13"][0]
+IPHONE, IPAD = listings.DISPLAYS["IOS"][""][0], listings.DISPLAYS["IOS"]["ipad-13"][0]
 
 
 class FakeStore:
     """App Store Connect for listings.appstore: versions, one app info, localizations and screenshots, recording writes"""
     def __init__(self, versions, localizations=None, shots=None, build="VALID", pages=()):
         self.build = build
+        # how many times a cancelled submission still reads CANCELING, holding on to its version, and how many more
+        # times adding the version to a submission is refused (409) after that
+        self.canceling, self.held = 0, 0
         self.versions = [{"id": i, "attributes": {"versionString": s, "appStoreState": state}} for i, s, state in versions]
         self.localizations = {locale: {"id": "loc-" + locale, "attributes": dict(a, locale=locale)} for locale, a in (localizations or {}).items()}
         self.writes, self.uploaded, self.count = [], [], 0
@@ -32,6 +35,13 @@ class FakeStore:
                                                    "appCustomProductPageVersion": {"data": {"type": "appCustomProductPageVersions", "id": "cpp-" + page}}}}]
 
     def data(self, method, path, query=None, body=None, ok=()):
+        # as appstore.api: an error the call expects comes back as nothing, any other ends the run
+        if method == "DELETE" and path.startswith("/v1/appScreenshots/") and not any(s["id"] == path.split("/")[-1] for shots in self.sets.values() for s in shots):
+            if 404 not in ok: raise SystemExit(f"DELETE {path}: 404")
+            return None
+        if method == "POST" and path == "/v1/appScreenshots" and len(self.sets[body["data"]["relationships"]["appScreenshotSet"]["data"]["id"]]) >= 10:
+            if 409 not in ok: raise SystemExit(f"POST {path}: 409 STATE_ERROR.SCREENSHOT_TOO_MANY")
+            return None
         if method == "PATCH" and path.startswith("/v1/reviewSubmissions/") and body["data"]["attributes"].get("canceled"):
             self.submissions = [s for s in self.submissions if s["id"] != path.split("/")[-1]]
         if method != "GET":
@@ -55,11 +65,21 @@ class FakeStore:
             if path == "/v1/reviewSubmissions/sub" and body["data"]["attributes"].get("canceled"):  # cancelling hands the version back
                 for v in self.versions:
                     if v["attributes"]["appStoreState"] in appstore.OPEN: v["attributes"]["appStoreState"] = "DEVELOPER_REJECTED"
+            if path == "/v1/reviewSubmissionItems":
+                items = self.items.setdefault(body["data"]["relationships"]["reviewSubmission"]["data"]["id"], [])
+                if self.canceling or self.held or body["data"] in items:  # the 409s appstore.py carries on from
+                    if self.canceling: self.canceling -= 1  # meanwhile the cancelling goes on
+                    elif self.held: self.held -= 1
+                    return {}
+                items.append(body["data"])
             return new
         if path == "/v1/reviewSubmissions":
             return [s for s in self.submissions if s["attributes"]["state"] in query["filter[state]"].split(",")]
         if path.startswith("/v1/reviewSubmissions/") and path.endswith("/items"):
-            return self.items[path.split("/")[-2]]
+            return self.items.get(path.split("/")[-2], [])
+        if path.startswith("/v1/reviewSubmissions/") and self.canceling:
+            self.canceling -= 1
+            return {"attributes": {"state": "CANCELING"}}
         if path.startswith("/v1/reviewSubmissions/"):  # a cancelled one is done
             return next((s for s in self.submissions if s["id"] == path.split("/")[-1]), {"attributes": {"state": "COMPLETE"}})
         if path == "/v1/builds":
@@ -358,6 +378,103 @@ class Scripts(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()), self.assertRaises(SystemExit):
             appstore.cancel_for_release(print, False)
 
+    def test_a_release_waits_for_a_review_an_earlier_step_left_cancelling(self):
+        # the listing step cancelled it and stopped: App Review waits for it to let go of the version too
+        reads = []
+        def fake(method, path, query=None, **kw):
+            if path == "/v1/reviewSubmissions":
+                return [{"id": "old", "attributes": {"state": "CANCELING"}}] if query["filter[state]"] == "CANCELING" else []
+            reads.append(path)
+            return {"attributes": {"state": "CANCELING" if len(reads) < 3 else "COMPLETE"}}
+        with mock.patch.object(appstore, "data", fake), mock.patch.object(appstore.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+            appstore.cancel_for_release(print, False)
+        self.assertEqual(reads, ["/v1/reviewSubmissions/old"] * 3)
+
+    def test_app_review_waits_for_the_cancelled_review_to_let_go_of_the_version(self):
+        def submit(store):
+            with store, mock.patch.object(appstore.time, "sleep"), contextlib.redirect_stdout(io.StringIO()), \
+                    mock.patch.object(sys, "argv", ["appstore.py", "1.0.1", "2", "notes.txt"]):
+                appstore.main()
+            return [(m, p) for m, p, b in store.writes if "reviewSubmission" in p]
+        # the cancelling takes a while: the version goes into the new submission once it's done
+        store = FakeStore([("v1", "1.0.0", "WAITING_FOR_REVIEW")])
+        store.canceling = 3
+        self.assertEqual(submit(store), [("PATCH", "/v1/reviewSubmissions/sub"), ("POST", "/v1/reviewSubmissions"),
+                                         ("POST", "/v1/reviewSubmissionItems"), ("PATCH", "/v1/reviewSubmissions/new-3")])
+        self.assertEqual(store.canceling, 0)
+        # Apple still refuses the version for a moment after that: it's added again rather than an empty submission sent
+        store = FakeStore([("v1", "1.0.0", "WAITING_FOR_REVIEW")])
+        store.held = 2
+        self.assertEqual([p for m, p in submit(store)].count("/v1/reviewSubmissionItems"), 3)
+        self.assertEqual(store.writes[-1][2]["data"]["attributes"], {"submitted": True})
+        # and if it never lets go, the empty submission isn't sent
+        store = FakeStore([("v1", "1.0.0", "WAITING_FOR_REVIEW")])
+        store.held = 100
+        with self.assertRaises(SystemExit):
+            submit(store)
+        self.assertNotIn({"submitted": True}, [b["data"].get("attributes") for m, p, b in store.writes])
+        # a draft holding another version (409: already in it) doesn't count as holding this one
+        store = FakeStore([("v1", "1.0.0", "WAITING_FOR_REVIEW")])
+        store.submissions.append({"id": "draft", "attributes": {"state": "READY_FOR_REVIEW"}})
+        store.items["draft"] = [{"relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": "v0"}}}}]
+        store.held = 100
+        with self.assertRaises(SystemExit):
+            submit(store)
+        # a draft an earlier run filled but couldn't send already holds the version (409): it's sent as it is
+        store = FakeStore([("v1", "1.0.1", "PREPARE_FOR_SUBMISSION")])
+        store.submissions.append({"id": "draft", "attributes": {"state": "READY_FOR_REVIEW"}})
+        store.items["draft"] = [{"type": "reviewSubmissionItems", "relationships": {
+            "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": "draft"}}, "appStoreVersion": {"data": {"type": "appStoreVersions", "id": "v1"}}}}]
+        self.assertEqual(submit(store), [("POST", "/v1/reviewSubmissionItems"), ("PATCH", "/v1/reviewSubmissions/draft")])
+        self.assertEqual(len(store.items["draft"]), 1)
+        # as release.yml runs it: the listing step cancels, then App Review submits while the cancelling still goes on
+        store = FakeStore([("v1", "1.0.0", "WAITING_FOR_REVIEW")], {"en-US": {"description": "Old"}})
+        with tempfile.TemporaryDirectory() as root, store, mock.patch.object(appstore.time, "sleep"), \
+                mock.patch.object(listings.time, "sleep"), contextlib.redirect_stdout(io.StringIO()):
+            cwd = os.getcwd()
+            try:
+                os.chdir(root)
+                os.makedirs("appstore")
+                with open("appstore/listing.md", "w") as f: f.write("## Name\nQuilcast\n## Description\nNew\n")
+                with open("notes.txt", "w") as f: f.write("Fixes")
+                store.canceling = 3
+                listings.appstore("1.0.1", False, release="2")
+                store.canceling = 2  # what the listing didn't wait out
+                with mock.patch.object(sys, "argv", ["appstore.py", "1.0.1", "2", "notes.txt"]):
+                    appstore.main()
+            finally:
+                os.chdir(cwd)
+        items = [b for m, p, b in store.writes if p == "/v1/reviewSubmissionItems"]
+        self.assertEqual(store.items[items[-1]["data"]["relationships"]["reviewSubmission"]["data"]["id"]][-1]["relationships"]["appStoreVersion"]["data"]["id"], "v1")
+        self.assertEqual(store.writes[-1][2]["data"]["attributes"], {"submitted": True})
+
+    def test_app_store_connect_calls_try_again_on_401_and_a_get_on_5xx(self):
+        def error(code):
+            return urllib.error.HTTPError("https://api", code, "error", {}, io.BytesIO(b'{"errors": []}'))
+        ok = mock.MagicMock()
+        ok.__enter__.return_value.read.return_value = b'{"data": {"id": "x"}}'
+        tokens = iter(range(100))
+        with mock.patch.object(appstore, "token", lambda: str(next(tokens))), mock.patch.object(appstore.time, "sleep"), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with mock.patch.object(appstore.urllib.request, "urlopen", side_effect=[error(401), error(503), ok]) as urlopen:
+                self.assertEqual(appstore.data("GET", "/v1/apps/1"), {"id": "x"})
+            # each try signs a fresh token
+            self.assertEqual(len({c.args[0].get_header("Authorization") for c in urlopen.call_args_list}), 3)
+            # a code the caller expects comes back at once, 5xx too
+            with mock.patch.object(appstore.urllib.request, "urlopen", side_effect=[error(500), ok]):
+                self.assertEqual(appstore.api("GET", "/v1/apps/1", ok=(500,)), {})
+            with mock.patch.object(appstore.urllib.request, "urlopen", side_effect=[error(401), ok]):
+                self.assertEqual(appstore.data("POST", "/v1/reviewSubmissions", body={}), {"id": "x"})
+            # a write that answered 5xx may have gone through, so it isn't sent twice
+            with mock.patch.object(appstore.urllib.request, "urlopen", side_effect=[error(503), ok]) as urlopen, \
+                    self.assertRaises(SystemExit):
+                appstore.data("POST", "/v1/reviewSubmissions", body={})
+            self.assertEqual(urlopen.call_count, 1)
+            with mock.patch.object(appstore.urllib.request, "urlopen", side_effect=[error(401)] * 5), self.assertRaises(SystemExit):
+                appstore.data("GET", "/v1/apps/1")
+            with mock.patch.object(appstore.urllib.request, "urlopen", side_effect=[error(409)]):
+                self.assertEqual(appstore.api("POST", "/v1/reviewSubmissionItems", body={}, ok=(409,)), {})
+
     def test_a_release_with_a_broken_build_cancels_nothing(self):
         store = FakeStore([("v1", "1.0.0", "WAITING_FOR_REVIEW")], build="INVALID")
         with store, self.assertRaises(SystemExit):
@@ -414,6 +531,81 @@ class Scripts(unittest.TestCase):
                 self.assertEqual([s["attributes"]["assetDeliveryState"]["state"] for s in store.sets[IPHONE]], ["COMPLETE"])
                 self.assertEqual(store.uploaded, [b"jpeg 1"])
                 self.assertEqual(processing, [IPHONE])
+
+    def listed_twice(self, count, times):
+        """upload_screenshots of count files, with Apple listing 1.jpg twice on the first `times` sends (seen 2026-12-20);
+        returns the store, what it printed, the sets to wait for, the mocked sleep and the SystemExit, if any"""
+        with tempfile.TemporaryDirectory() as root:
+            files = []
+            for n in range(1, count + 1):
+                files.append(os.path.join(root, f"{n}.jpg"))
+                with open(files[-1], "wb") as f: f.write(b"jpeg %d" % n)
+            with FakeStore([]) as store, contextlib.redirect_stdout(io.StringIO()) as out:
+                data, sends, processing, stop = store.data, [], [], None
+                self.processing = processing
+                def twice(method, path, query=None, **kw):
+                    new = data(method, path, query, **kw)
+                    if method == "POST" and path == "/v1/appScreenshots" and new and new["attributes"]["fileName"] == "1.jpg":
+                        sends.append(new)
+                        if len(sends) <= times:
+                            store.sets[IPHONE].append(new)
+                    return new
+                with mock.patch.object(appstore, "data", twice), mock.patch.object(listings.time, "sleep") as sleep:
+                    try:
+                        listings.upload_screenshots(appstore, "loc", IPHONE, files, lambda text: None, False, processing)
+                    except SystemExit as e:
+                        stop = e
+            return store, out.getvalue(), processing, sleep, stop
+
+    def test_a_screenshot_apple_listed_twice_gets_the_set_sent_again(self):
+        store, out, processing, sleep, stop = self.listed_twice(2, 1)
+        self.assertIsNone(stop)
+        self.assertEqual([s["attributes"]["sourceFileChecksum"] for s in store.sets[IPHONE]],
+                         [hashlib.md5(b"jpeg 1").hexdigest(), hashlib.md5(b"jpeg 2").hexdigest()])
+        self.assertEqual(store.uploaded, [b"jpeg 1", b"jpeg 2"] * 2)
+        self.assertEqual(sleep.call_count, listings.CHECKS - 1)  # the list is looked at again for a while before sending again
+        self.assertIn("Apple's set lists 3 screenshots (1.jpg, 1.jpg, 2.jpg) after 120 seconds, sending the files again", out)
+        self.assertEqual(processing, [IPHONE])
+
+    def test_a_set_apple_filled_up_is_sent_again(self):
+        # 1.jpg listed twice fills the set before 10.jpg (a 409), so the files stop there and the set goes again
+        store, out, processing, sleep, stop = self.listed_twice(10, 1)
+        self.assertIsNone(stop)
+        self.assertEqual([s["attributes"]["sourceFileChecksum"] for s in store.sets[IPHONE]],
+                         [hashlib.md5(b"jpeg %d" % n).hexdigest() for n in range(1, 11)])
+        self.assertEqual(len(store.uploaded), 9 + 10)
+        self.assertEqual(processing, [IPHONE])
+
+    def test_a_set_still_wrong_after_sending_it_twice_stops_the_run(self):
+        store, out, processing, sleep, stop = self.listed_twice(2, 2)
+        self.assertEqual(str(stop), f"Apple's set {IPHONE} still lists 3 screenshots (1.jpg, 1.jpg, 2.jpg) after sending the files twice")
+        self.assertEqual(processing, [])
+        # a 409 on both sends (here a full set; any other reason looks the same) stops it too, rather than going on to
+        # the next locale's set
+        store, out, processing, sleep, stop = self.listed_twice(10, 2)
+        self.assertIn("after sending the files twice", str(stop))
+
+    def test_a_set_whose_list_catches_up_is_sent_once(self):
+        with tempfile.TemporaryDirectory() as root:
+            shot = os.path.join(root, "1.jpg")
+            with open(shot, "wb") as f: f.write(b"jpeg 1")
+            with FakeStore([]) as store, contextlib.redirect_stdout(io.StringIO()):
+                data, reads = store.data, []
+                def behind(method, path, query=None, **kw):  # Apple lists the set as empty for the first 3 reads after the upload
+                    if method == "GET" and path == f"/v1/appScreenshotSets/{IPHONE}/appScreenshots" and store.uploaded:
+                        reads.append(path)
+                        if len(reads) <= 3:
+                            return []
+                    return data(method, path, query, **kw)
+                processing = []
+                with mock.patch.object(appstore, "data", behind), mock.patch.object(listings.time, "sleep") as sleep:
+                    listings.upload_screenshots(appstore, "loc", IPHONE, [shot], lambda text: None, False, processing)
+        self.assertEqual((store.uploaded, len(reads), sleep.call_count, processing), ([b"jpeg 1"], 4, 3, [IPHONE]))
+
+    def test_no_time_to_send_a_set_again_waits_for_it_as_it_is(self):
+        with mock.patch.object(listings, "time_for", side_effect=[True, False]), self.assertRaises(listings.OutOfTime):
+            self.listed_twice(2, 1)
+        self.assertEqual(self.processing, [IPHONE])
 
     def test_a_set_apple_is_still_processing_is_waited_for_not_sent_again(self):
         with tempfile.TemporaryDirectory() as root:
@@ -543,6 +735,48 @@ class Scripts(unittest.TestCase):
         self.assertIn("Waiting for Apple to process 1 screenshot set", out.getvalue())  # the set sent is still waited for
         self.assertEqual(list(store.sets), [IPHONE])
         self.assertEqual(store.uploaded, [b"iphone 1"])
+
+    def test_listings_send_both_duo_folders_as_one_set_after_the_ipad_one(self):
+        store = FakeStore([("v1", "1.0.1", "PREPARE_FOR_SUBMISSION")], {"en-US": {"description": "Old"}})
+        with tempfile.TemporaryDirectory() as root, store:
+            cwd = os.getcwd()
+            try:
+                os.chdir(root)
+                for d in ("ipad-13", "duo-outer", "duo-inner"):
+                    os.makedirs("appstore/screenshots/en-US/" + d)
+                with open("appstore/listing.md", "w") as f: f.write("## Name\nTodorant\n## Description\nOld\n")
+                with open("appstore/screenshots/en-US/ipad-13/1.jpg", "wb") as f: f.write(b"ipad 1")
+                for d, count in (("duo-outer", 6), ("duo-inner", 6)):
+                    for n in range(1, count + 1):
+                        with open(f"appstore/screenshots/en-US/{d}/{n}.jpg", "wb") as f: f.write(b"%s %d" % (d.encode(), n))
+                with contextlib.redirect_stdout(io.StringIO()) as out:
+                    listings.appstore(None, False)
+                sent = len(store.writes)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    listings.appstore(None, False)
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(list(store.sets), [IPAD, "APP_IPHONE_DUO"])
+        # cover display first, then the inner one, cut to Apple's 10
+        self.assertEqual(store.uploaded[1:], [b"duo-outer %d" % n for n in range(1, 7)] + [b"duo-inner %d" % n for n in range(1, 5)])
+        self.assertIn("Apple takes 10 iPhone Duo screenshots, so the last ones stay out: en-US (2)", out.getvalue())
+        self.assertFalse([p for m, p, b in store.writes[sent:] if "Screenshot" in p])  # the cut set counts as up to date
+
+    def test_listings_send_a_duo_set_with_only_the_cover_display(self):
+        store = FakeStore([("v1", "1.0.1", "PREPARE_FOR_SUBMISSION")], {"en-US": {"description": "Old"}})
+        with tempfile.TemporaryDirectory() as root, store:
+            cwd = os.getcwd()
+            try:
+                os.chdir(root)
+                os.makedirs("appstore/screenshots/en-US/duo-outer")
+                with open("appstore/listing.md", "w") as f: f.write("## Name\nTodorant\n## Description\nOld\n")
+                with open("appstore/screenshots/en-US/duo-outer/1.jpg", "wb") as f: f.write(b"outer 1")
+                with contextlib.redirect_stdout(io.StringIO()):
+                    listings.appstore(None, False)
+            finally:
+                os.chdir(cwd)
+        self.assertEqual(list(store.sets), ["APP_IPHONE_DUO"])
+        self.assertEqual(store.uploaded, [b"outer 1"])
 
     def test_running_out_of_time_says_so_before_a_wait_that_runs_out_too(self):
         store = FakeStore([("v1", "1.0.1", "PREPARE_FOR_SUBMISSION")], {"en-US": {"description": "Old"}, "de-DE": {"description": "Alt"}})
