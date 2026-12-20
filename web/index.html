@@ -43,6 +43,9 @@
   <section class="side" id="side">
     <header class="top">
       <a class="mark" href="/" data-nav="/"><img src="/icon.svg" alt="" width="28" height="28">Raincity</a>
+      <button class="iconbtn" data-feedback aria-label="Send feedback" title="Send feedback">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-5 4v-4H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></svg>
+      </button>
       <button class="iconbtn" id="mapbtn" aria-label="Map" data-nav="/map">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/></svg>
       </button>
@@ -56,12 +59,14 @@
       <footer class="about">
         <p>Next bus, SkyTrain, SeaBus and West Coast Express departures from the stops around you. Live bus times, no sign-up, no ads.</p>
         <div class="stores"><a href="https://play.google.com/store/apps/details?id=com.borodutch.raincity"><img src="/google-play.png" alt="Get it on Google Play" width="155" height="60"></a><a href="https://apps.apple.com/app/id6848893265"><img src="/app-store.svg" alt="Download on the App Store" width="120" height="40"></a></div>
-        <p class="legal">Route and arrival data used in this product or service is provided by permission of TransLink. Raincity Transit is an independent app and is not affiliated with TransLink. <a href="/privacy">Privacy and support</a> · <a href="https://git.borodutch.com/backmeupplz/raincity">Source code</a> (MIT). Google Play and the Google Play logo are trademarks of Google LLC. App Store and the Apple logo are trademarks of Apple Inc.</p>
+        <p class="legal">Route and arrival data used in this product or service is provided by permission of TransLink. Raincity Transit is an independent app and is not affiliated with TransLink. <a href="mailto:support@borodutch.com" data-feedback>Send feedback</a> · <a href="/privacy">Privacy</a> · <a href="https://git.borodutch.com/backmeupplz/raincity">Source code</a> (MIT). Google Play and the Google Play logo are trademarks of Google LLC. App Store and the Apple logo are trademarks of Apple Inc.</p>
       </footer>
     </div>
   </section>
   <main class="mappane" id="mappane" aria-label="Map"><div id="map"></div></main>
 </div>
+<p class="sr" id="announce" role="status"></p>
+<div class="toast" id="toast" hidden><span id="toasttext"></span><button type="button" class="link" id="toastcopy" hidden>Copy</button></div>
 <noscript><p style="padding:16px">Raincity Transit needs JavaScript to show live departures.</p></noscript>
 </body>
 </html>

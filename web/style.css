@@ -91,6 +91,11 @@ body.mapview .mappane { display: block; height: 100%; }
 .about .legal { font-size: 12px; }
 .about a { color: var(--accent); }
 
+.toast { position: fixed; z-index: 2000; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px);
+  display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 16px; border-radius: 12px; background: var(--ink); color: var(--bg); font-size: 14px; }
+.toast .link { color: var(--bg); text-decoration: underline; flex: none; margin-right: -4px; min-height: 44px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+
 .skel { height: 72px; border-bottom: 1px solid var(--line); position: relative; }
 .skel::before, .skel::after { content: ""; position: absolute; left: 16px; top: 20px; width: 48px; height: 32px; border-radius: 8px; background: var(--line); }
 .skel::after { left: 76px; top: 24px; width: 45%; height: 12px; border-radius: 6px; }

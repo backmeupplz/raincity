@@ -22,3 +22,16 @@ class FmtTest {
         assertEquals(true, b.lines[0].deps[0].live)
     }
 }
+
+class FeedbackTest {
+    @Test fun mail() {
+        val m = Feedback.mail("1.0.3", "4", "Android 14", "Google Pixel 8", "en-CA")
+        assertEquals("Raincity Transit feedback (Android 1.0.3)", m.subject)
+        assertEquals("\n\n--\nApp: Raincity Transit Android 1.0.3 (4)\nSystem: Android 14\nDevice: Google Pixel 8\nLanguage: en-CA\n", m.body)
+        assertEquals("mailto:support@borodutch.com?subject=Raincity%20Transit%20feedback%20%28Android%201.0.3%29" +
+            "&body=%0D%0A%0D%0A--%0D%0AApp%3A%20Raincity%20Transit%20Android%201.0.3%20%284%29%0D%0ASystem%3A%20Android%2014" +
+            "%0D%0ADevice%3A%20Google%20Pixel%208%0D%0ALanguage%3A%20en-CA%0D%0A", m.url)
+        assertEquals("To: support@borodutch.com\nSubject: Raincity Transit feedback (Android 1.0.3)\n\n" +
+            "App: Raincity Transit Android 1.0.3 (4)\nSystem: Android 14\nDevice: Google Pixel 8\nLanguage: en-CA\n", m.text)
+    }
+}

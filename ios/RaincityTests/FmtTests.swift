@@ -49,4 +49,15 @@ final class FmtTests: XCTestCase {
         XCTAssertGreaterThan(width("000"), 0)
         XCTAssertEqual(width("111"), width("000"), accuracy: 0.5)
     }
+
+    func testFeedbackMail() {
+        let m = Feedback.mail(platform: "iPhone", version: "1.0.3", build: "4", os: "iOS 26.1", device: "iPhone17,1", language: "en-CA")
+        XCTAssertEqual(m.subject, "Raincity Transit feedback (iPhone 1.0.3)")
+        XCTAssertEqual(m.body, "\n\n--\nApp: Raincity Transit iPhone 1.0.3 (4)\nSystem: iOS 26.1\nDevice: iPhone17,1\nLanguage: en-CA\n")
+        XCTAssertEqual(m.url, "mailto:support@borodutch.com?subject=Raincity%20Transit%20feedback%20%28iPhone%201.0.3%29"
+            + "&body=%0D%0A%0D%0A--%0D%0AApp%3A%20Raincity%20Transit%20iPhone%201.0.3%20%284%29%0D%0ASystem%3A%20iOS%2026.1"
+            + "%0D%0ADevice%3A%20iPhone17%2C1%0D%0ALanguage%3A%20en-CA%0D%0A")
+        XCTAssertEqual(m.text, "To: support@borodutch.com\nSubject: Raincity Transit feedback (iPhone 1.0.3)\n\n"
+            + "App: Raincity Transit iPhone 1.0.3 (4)\nSystem: iOS 26.1\nDevice: iPhone17,1\nLanguage: en-CA\n")
+    }
 }

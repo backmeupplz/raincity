@@ -40,6 +40,7 @@ struct RootView: View {
                 StopsMap().ignoresSafeArea()
             }
         }
+        .overlay(alignment: .bottom) { Toast() }
         .environment(\.wide, wide)
         .background(Color.bg)
         .tint(.accent)

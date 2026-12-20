@@ -53,6 +53,7 @@ struct NearbyView: View {
             HStack {
                 Wordmark()
                 Spacer(minLength: 8)
+                FeedbackButton()
                 // Wide layouts already show the map beside the list.
                 if !wide {
                     Button { model.path.append(.search) } label: {
@@ -145,7 +146,7 @@ struct Wordmark: View {
     var body: some View {
         HStack(spacing: 8) {
             Image("Mark").resizable().frame(width: 26, height: 26).accessibilityHidden(true)
-            Text("Raincity").font(.ah(26, .bold, relativeTo: .title))
+            Text("Raincity").font(.ah(26, .bold, relativeTo: .title)).lineLimit(1).minimumScaleFactor(0.5) // beside the header buttons at large sizes
         }
     }
 }
@@ -202,11 +203,17 @@ struct EmptyNearby: View {
 }
 
 struct Attribution: View {
+    @Environment(AppModel.self) private var model
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(attribution)
-            Text("[Privacy and support](https://raincitytransit.com/privacy) · [Source code](https://git.borodutch.com/backmeupplz/raincity) (MIT)")
+            Text("[Send feedback](raincity://feedback) · [Privacy](https://raincitytransit.com/privacy) · [Source code](https://git.borodutch.com/backmeupplz/raincity) (MIT)")
                 .tint(Color.accent)
+                .environment(\.openURL, OpenURLAction { url in
+                    guard url.absoluteString == "raincity://feedback" else { return .systemAction }
+                    model.sendFeedback()
+                    return .handled
+                })
         }
             .font(.ah(12, relativeTo: .caption)).foregroundStyle(Color.muted)
             .fixedSize(horizontal: false, vertical: true)
@@ -522,6 +529,9 @@ struct SearchView: View {
             if !model.query.isEmpty {
                 Button { model.query = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(Color.muted) }
                     .frame(width: 32, height: 44).accessibilityLabel("Clear")
+            } else if root {
+                // As the home screen (location off) the field is the only header, so it carries Feedback.
+                FeedbackButton().padding(.trailing, -10)
             }
         }
         .padding(.horizontal, 12)
@@ -713,4 +723,67 @@ extension MKCoordinateRegion {
     /// Downtown Vancouver, about zoom 13.
     static let downtown = MKCoordinateRegion(center: .init(latitude: 49.2827, longitude: -123.1207),
                                              span: .init(latitudeDelta: 0.045, longitudeDelta: 0.06))
+}
+
+// MARK: Feedback (SPEC "Feedback")
+
+/// The Feedback button: in the Nearby header (every width, so the iPad's list column too) and the home search field.
+struct FeedbackButton: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        Button { model.sendFeedback() } label: {
+            Image(systemName: "bubble.left").font(.system(size: 20)).frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .foregroundStyle(Color.ink)
+        .accessibilityLabel("Send feedback")
+        .accessibilityIdentifier("feedback")
+    }
+}
+
+extension AppModel {
+    /// The mail app with the feedback email filled in. Where nothing opens `mailto:` (no Mail app), the address and
+    /// details go on the clipboard instead, and a toast says so.
+    func sendFeedback() {
+        let info = Bundle.main.infoDictionary
+        let mail = Feedback.mail(
+            platform: UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone",
+            version: info?["CFBundleShortVersionString"] as? String ?? "", build: info?["CFBundleVersion"] as? String ?? "",
+            os: "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)", device: Self.hardware,
+            language: Locale.preferredLanguages.first ?? "")
+        guard let url = URL(string: mail.url) else { return }
+        UIApplication.shared.open(url) { ok in
+            guard !ok else { return }
+            UIPasteboard.general.string = mail.text
+            self.toast = ToastMessage(text: "No email app found, so the address and details are copied: paste them into an email.")
+        }
+    }
+
+    /// The model (`iPhone17,1`), never the name the person gave the device.
+    private static var hardware: String {
+        if let sim = ProcessInfo.processInfo.environment["SIMULATOR_MODEL_IDENTIFIER"] { return sim }
+        var u = utsname()
+        uname(&u)
+        return withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+    }
+}
+
+struct Toast: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        if let toast = model.toast {
+            Text(toast.text).font(.ah(15)).foregroundStyle(Color.bg)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .background(Color.ink, in: RoundedRectangle(cornerRadius: 12))
+                .padding(16)
+                .fixedSize(horizontal: false, vertical: true)
+                .onTapGesture { model.toast = nil }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint("Dismisses the message")
+                .task(id: toast.id) {
+                    UIAccessibility.post(notification: .announcement, argument: toast.text)
+                    try? await Task.sleep(for: .seconds(6))
+                    if model.toast == toast { model.toast = nil }
+                }
+        }
+    }
 }

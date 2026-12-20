@@ -72,6 +72,25 @@ enum Route: Hashable, Codable {
 
 // MARK: Pure helpers (unit-tested)
 
+/// *Send feedback…* (SPEC "Feedback"): room to write, then the app and system. Never location, stops or anything else.
+enum Feedback {
+    static let support = "support@borodutch.com"
+
+    static func mail(platform: String, version: String, build: String, os: String, device: String, language: String)
+        -> (subject: String, body: String, url: String, text: String) {
+        let subject = "Raincity Transit feedback (\(platform) \(version))"
+        let details = [("App", "Raincity Transit \(platform) \(version) (\(build))"), ("System", os), ("Device", device), ("Language", language)]
+            .filter { !$0.1.isEmpty }.map { "\($0.0): \($0.1)\n" }.joined()
+        let body = "\n\n--\n" + details
+        // mailto (RFC 6068): everything but the unreserved characters percent-encoded, CRLF line breaks.
+        let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        func enc(_ s: String) -> String { s.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "" }
+        let url = "mailto:\(support)?subject=\(enc(subject))&body=\(enc(body.replacingOccurrences(of: "\n", with: "\r\n")))"
+        return (subject, body, url, "To: \(support)\nSubject: \(subject)\n\n\(details)")
+    }
+}
+
+
 enum Fmt {
     static let directions = ["Northbound", "Southbound", "Eastbound", "Westbound"]
 
@@ -127,6 +146,12 @@ enum Fmt {
     }
 }
 
+/// Its own id, so the same text shown again restarts the timer.
+struct ToastMessage: Equatable {
+    let text: String
+    let id = UUID()
+}
+
 // MARK: Model
 
 @MainActor @Observable
@@ -160,6 +185,8 @@ final class AppModel {
     var pins: [Pin] = []
     var hints: [String: StopInfo] = [:]
 
+    /// A short message over the app (Send feedback's clipboard fallback); clears itself.
+    var toast: ToastMessage?
     var auth: CLAuthorizationStatus = .notDetermined
     var location: CLLocation?
     private var fetchedAt: CLLocation?

@@ -34,6 +34,9 @@ enum class Loc { ASK, ON, DENIED, OFF }
 
 fun nowS() = System.currentTimeMillis() / 1000
 
+/** Its own id, so the same text shown again restarts the timer. */
+data class ToastMessage(val text: String, val id: Long = System.nanoTime())
+
 class AppModel(app: Application, private val handle: SavedStateHandle) : AndroidViewModel(app) {
     private val prefs = app.getSharedPreferences("raincity", 0)
     private val lm = app.getSystemService(LocationManager::class.java)
@@ -47,6 +50,8 @@ class AppModel(app: Application, private val handle: SavedStateHandle) : Android
     fun openMap() { focusSearch = false; searchOpen = true }
     var query by saved("query", ""); private set
 
+    /** A short message over the app (Send feedback's clipboard fallback); the UI clears it. */
+    var toast by mutableStateOf<ToastMessage?>(null)
     var loc by mutableStateOf(Loc.ASK); private set
     var here by mutableStateOf<Location?>(null); private set
 

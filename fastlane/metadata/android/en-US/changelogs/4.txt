@@ -1,0 +1,1 @@
+Send feedback is now one tap away: the speech bubble at the top opens an email to us with the app version and your device model filled in, so you can tell us about a wrong time, a missing stop or an idea.

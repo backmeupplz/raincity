@@ -37,6 +37,29 @@ final class Flow: XCTestCase {
         XCTAssert(title.waitForExistence(timeout: 5))
     }
 
+    /// Send feedback from the header (Nearby, or the search field when location is off). The simulator has no Mail
+    /// app, so it ends in the clipboard toast. Screenshot goes to $SHOTDIR/feedback.png (set TEST_RUNNER_SHOTDIR).
+    func testFeedback() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let feedback = app.buttons["feedback"].firstMatch
+        XCTAssert(feedback.waitForExistence(timeout: 15))
+        feedback.tap()
+        let toast = app.buttons["No email app found, so the address and details are copied: paste them into an email."]
+        XCTAssert(toast.waitForExistence(timeout: 5))
+        if let dir = ProcessInfo.processInfo.environment["SHOTDIR"] {
+            try XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/feedback.png"))
+        }
+        // A tap dismisses it; then the footer's *Send feedback* link does the same.
+        toast.tap()
+        XCTAssert(toast.waitForNonExistence(timeout: 3))
+        let link = app.links["Send feedback"].firstMatch
+        let list = app.collectionViews.firstMatch // the list, not the screen's middle, which is the map on an iPad
+        for _ in 0..<10 where !(link.exists && link.isHittable) { list.exists ? list.swipeUp() : app.swipeUp() }
+        link.tap()
+        XCTAssert(toast.waitForExistence(timeout: 5))
+    }
+
     /// Phone: the map button opens the map with pins and no keyboard; back returns to Nearby.
     func testMapButton() {
         let app = XCUIApplication()

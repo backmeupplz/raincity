@@ -217,9 +217,10 @@ function onRoute() {
 
 addEventListener("popstate", onRoute);
 document.addEventListener("click", async (e) => {
-  const a = e.target.closest("[data-nav],[data-back],[data-share]");
+  const a = e.target.closest("[data-nav],[data-back],[data-share],[data-feedback]");
   if (!a) return;
   e.preventDefault();
+  if (a.hasAttribute("data-feedback")) return sendFeedback(e.detail === 0, a); // 0: Enter/Space, not a pointer
   if (a.hasAttribute("data-back")) return history.length > 1 ? history.back() : go("/");
   if (a.hasAttribute("data-share")) {
     const url = location.href, title = $(".stophead h1")?.textContent || "Raincity Transit";
@@ -239,6 +240,66 @@ function closeSearch(rerender) {
   $("#q").value = ""; $("#q").blur(); S.query = ""; S.results = null;
   if (rerender) render();
 }
+
+// ---------- feedback (SPEC "Feedback") ----------
+
+const SUPPORT = "support@borodutch.com";
+
+/** The feedback email: room to write, then what we'd ask anyway. Never the URL (it can carry ?at= and stops). */
+function feedbackMail(ua = navigator.userAgent, language = navigator.language, touch = navigator.maxTouchPoints) {
+  const b = [["Edge", /Edg(?:iOS|A)?\/(\d+)/], ["Opera", /OPR\/(\d+)/], ["Samsung Internet", /SamsungBrowser\/(\d+)/], ["Firefox", /(?:Firefox|FxiOS)\/(\d+)/], ["Chrome", /(?:Chrome|CriOS)\/(\d+)/], ["Safari", /Version\/(\d+)[.\d]* .*Safari/]]
+    .map(([n, r]) => [n, ua.match(r)]).find(([, m]) => m);
+  // iPadOS Safari says it's a Mac; only the touch screen gives it away.
+  const ipad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1);
+  const os = ipad ? "iPadOS" : [["Android", /Android/], ["iOS", /iPhone|iPad/], ["ChromeOS", /CrOS/], ["macOS", /Mac OS X/], ["Windows", /Windows/], ["Linux", /Linux/]].find(([, r]) => r.test(ua))?.[0];
+  const system = [b && `${b[0]} ${b[1][1]}`, os].filter(Boolean).join(" on ");
+  const subject = "Raincity Transit feedback (Web)";
+  const details = [["App", "Raincity Transit Web"], ["System", system], ["Language", language]].filter(([, x]) => x).map(([k, x]) => `${k}: ${x}\n`).join("");
+  const url = `mailto:${SUPPORT}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`\n\n--\n${details}`.replace(/\n/g, "\r\n"))}`;
+  return { url, text: `To: ${SUPPORT}\nSubject: ${subject}\n\n${details}` };
+}
+
+// A page can't tell whether a mail app took the link, so the toast always offers the address and details to copy.
+// Followed in place (no new tab, which mail apps leave behind empty): a native mail app taking it doesn't unload the page.
+// From the keyboard, focus goes to Copy, which the toast's place at the end of the page would otherwise put out of reach,
+// and comes back to the button or link it started from.
+function sendFeedback(keyboard, from) {
+  const f = feedbackMail();
+  location.href = f.url;
+  toast("No email app opened? Copy the address and details, then paste them into an email.", () => {
+    // Copy disappears with the next message. The opener may be hidden by now (the footer on the map view): then the header.
+    if (document.activeElement === $("#toastcopy")) from.focus({ preventScroll: !keyboard });
+    if (document.activeElement === $("#toastcopy")) $(".top [data-feedback]").focus();
+    new Promise((ok) => ok(navigator.clipboard.writeText(f.text))) // inside the click; a missing API rejects
+      .then(() => toast(`Copied. Send them to ${SUPPORT}.`), () => toast(`Write to ${SUPPORT}.`));
+  });
+  if (keyboard) $("#toastcopy").focus();
+}
+
+// Stays while a mouse points at it or Copy has the focus (activeElement, which also holds while a mail app has the window).
+let toastTimer, toastMs, hovered = false;
+const pinned = () => hovered || $("#toast").contains(document.activeElement);
+const hideLater = () => {
+  clearTimeout(toastTimer);
+  if (pinned()) return;
+  toastTimer = setTimeout(() => { if (!pinned()) { $("#toast").hidden = true; $("#announce").textContent = ""; } }, toastMs);
+};
+function toast(text, copy) {
+  $("#toasttext").textContent = text;
+  $("#toastcopy").hidden = !copy;
+  $("#toastcopy").onclick = copy;
+  $("#toast").hidden = false;
+  // The always-present live region announces it (one that appears with its text already in is often skipped).
+  $("#announce").textContent = "";
+  setTimeout(() => { $("#announce").textContent = text; }, 50);
+  toastMs = copy ? 8000 : 4000;
+  hideLater();
+}
+// ?.: an older cached page has no toast. Only a mouse hovers: a finger's tap mustn't pin it.
+$("#toast")?.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") { hovered = true; clearTimeout(toastTimer); } });
+$("#toast")?.addEventListener("pointerleave", () => { hovered = false; hideLater(); });
+$("#toast")?.addEventListener("focusin", () => clearTimeout(toastTimer));
+$("#toast")?.addEventListener("focusout", () => setTimeout(hideLater)); // after focus has moved
 
 // ---------- map (loaded on first use) ----------
 

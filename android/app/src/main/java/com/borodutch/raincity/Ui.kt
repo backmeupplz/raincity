@@ -43,7 +43,10 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
@@ -61,14 +64,16 @@ import androidx.compose.ui.unit.sp
 
 const val ATTRIBUTION = "Route and arrival data used in this product or service is provided by permission of TransLink."
 
-/** TransLink's required line, then privacy and source code (MIT) links. */
+/** TransLink's required line, then feedback, privacy and source code (MIT) links. */
 @Composable
-private fun Attribution(modifier: Modifier = Modifier) {
+private fun Attribution(a: Actions, modifier: Modifier = Modifier) {
     val link = TextLinkStyles(SpanStyle(color = T.accent))
     Text(buildAnnotatedString {
         append(ATTRIBUTION)
         append("\n")
-        withLink(LinkAnnotation.Url("https://raincitytransit.com/privacy", link)) { append("Privacy and support") }
+        withLink(LinkAnnotation.Clickable("feedback", link) { a.feedback() }) { append("Send feedback") }
+        append(" · ")
+        withLink(LinkAnnotation.Url("https://raincitytransit.com/privacy", link)) { append("Privacy") }
         append(" · ")
         withLink(LinkAnnotation.Url("https://git.borodutch.com/backmeupplz/raincity", link)) { append("Source code") }
         append(" (MIT)")
@@ -76,7 +81,7 @@ private fun Attribution(modifier: Modifier = Modifier) {
 }
 private val fade = fadeIn(tween(150)) togetherWith fadeOut(tween(150))
 
-class Actions(val enableLocation: () -> Unit, val share: (String) -> Unit)
+class Actions(val enableLocation: () -> Unit, val share: (String) -> Unit, val feedback: () -> Unit)
 
 @Composable
 fun App(vm: AppModel, actions: Actions) = RaincityTheme {
@@ -85,6 +90,7 @@ fun App(vm: AppModel, actions: Actions) = RaincityTheme {
     // Side system bars and cutouts (phones in landscape) pad the whole app; bottom bars are handled per list.
     Box(Modifier.fillMaxSize().background(T.bg).windowInsetsPadding(WindowInsets.displayCutout.union(WindowInsets.navigationBars).only(WindowInsetsSides.Horizontal))) {
         if (width >= 600) Wide(vm, actions, (width * 0.4f).coerceIn(380f, 420f).dp) else Compact(vm, actions)
+        vm.toast?.let { Toast(it, Modifier.align(Alignment.TopCenter)) { vm.toast = null } }
     }
 }
 
@@ -107,7 +113,7 @@ private fun Compact(vm: AppModel, a: Actions) {
                 SearchPane(vm, a, overMap = true)
             }
             Screen.ASK -> Ask(vm, a)
-            Screen.NEARBY -> Nearby(vm)
+            Screen.NEARBY -> Nearby(vm, a)
         }
     }
 }
@@ -120,7 +126,7 @@ private fun Wide(vm: AppModel, a: Actions, listWidth: Dp) = Row(Modifier.fillMax
                 Screen.STOP -> StopPane(vm, a)
                 Screen.SEARCH -> SearchPane(vm, a, overMap = false)
                 Screen.ASK -> Ask(vm, a)
-                Screen.NEARBY -> Nearby(vm)
+                Screen.NEARBY -> Nearby(vm, a)
             }
         }
     }
@@ -132,7 +138,7 @@ private fun Wide(vm: AppModel, a: Actions, listWidth: Dp) = Row(Modifier.fillMax
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Nearby(vm: AppModel) {
+private fun Nearby(vm: AppModel, a: Actions) {
     val b = vm.nearby
     val now = b?.serverNow(vm.tick) ?: 0
     val lines = b?.lines?.mapNotNull { l -> l.upcoming(now) }.orEmpty()
@@ -140,14 +146,19 @@ private fun Nearby(vm: AppModel) {
         Spacer(Modifier.statusBarsPadding())
         // Map button: compact windows only (wide ones show the map beside the list); opens the map without the keyboard.
         val conf = LocalConfiguration.current
-        val mapBtn: @Composable () -> Unit = { if (conf.screenWidthDp < 600) IconBtn(R.drawable.ic_map, "Map") { vm.openMap() } }
+        // Feedback (SPEC "Feedback") in every window size, left of the map button.
+        val buttons: @Composable () -> Unit = {
+            FeedbackBtn(a)
+            if (conf.screenWidthDp < 600) IconBtn(R.drawable.ic_map, "Map") { vm.openMap() }
+        }
         // Short windows (phones in landscape) skip the wordmark so more than two rows fit under the search field.
         val tall = conf.screenHeightDp >= 480
         if (tall) Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp).heightIn(min = 48.dp),
             verticalAlignment = Alignment.CenterVertically) {
             Image(painterResource(R.drawable.ic_mark), null, Modifier.padding(end = 10.dp).size(28.dp))
-            Text("Raincity", Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
-            mapBtn()
+            Text("Raincity", Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(14.sp, 26.sp, 1.sp)) // shrinks beside the header buttons at large font scales
+            buttons()
         }
         Row(Modifier.padding(start = 16.dp, end = if (tall) 16.dp else 4.dp, top = 4.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
             // Looks like the search field, always on top; tapping it opens the real one (search pane, autofocused).
@@ -157,7 +168,7 @@ private fun Nearby(vm: AppModel) {
                 Icon(painterResource(R.drawable.ic_search), "Search stops", Modifier.padding(start = 14.dp, end = 10.dp).size(22.dp), tint = T.muted)
                 Text("Stop name, number or route", color = T.muted, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            if (!tall) mapBtn()
+            if (!tall) buttons()
         }
         // Place, then freshness; the freshness wraps under the place when the window or font is too tight for one line.
         @OptIn(ExperimentalLayoutApi::class)
@@ -182,7 +193,7 @@ private fun Nearby(vm: AppModel) {
                         LineRow(l, now, more = 2, showStop = true) { vm.openStop(l.stop!!.id, l.stop) }
                         Hairline(16.dp)
                     }
-                    item { Footer() }
+                    item { Footer(a) }
                 }
             }
         }
@@ -275,12 +286,12 @@ private fun RouteBadge(l: Line) {
 }
 
 @Composable
-private fun Footer() = Column(Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 24.dp)) {
+private fun Footer(a: Actions) = Column(Modifier.fillMaxWidth().padding(16.dp, 16.dp, 16.dp, 24.dp)) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         LiveGlyph(T.accent, Modifier.padding(end = 6.dp))
         Text("Live times. Trains, SeaBus and others run to schedule.", color = T.muted, fontSize = 12.sp)
     }
-    Attribution(Modifier.padding(top = 8.dp))
+    Attribution(a, Modifier.padding(top = 8.dp))
 }
 
 @Composable
@@ -328,7 +339,7 @@ private fun StopPane(vm: AppModel, a: Actions) {
                         LineRow(l, now, more = 4, showStop = false) {}
                         Hairline(16.dp)
                     }
-                    if (b != null) item { Footer() }
+                    if (b != null) item { Footer(a) }
                 }
             }
         }
@@ -344,7 +355,7 @@ private fun SearchPane(vm: AppModel, a: Actions, overMap: Boolean) {
     val typing = vm.query.isNotBlank()
     Column(Modifier.fillMaxSize().then(if (typing || !overMap) Modifier.background(T.bg) else Modifier)) {
         Column(Modifier.statusBarsPadding().padding(12.dp)) {
-            SearchField(vm, if (canClose && vm.searchOpen) ({ vm.closeSearch() }) else null, autoFocus = vm.searchOpen && vm.focusSearch && !typing)
+            SearchField(vm, a, if (canClose && vm.searchOpen) ({ vm.closeSearch() }) else null, autoFocus = vm.searchOpen && vm.focusSearch && !typing)
             if (vm.loc == Loc.DENIED || vm.loc == Loc.OFF) Banner(a)
         }
         if (typing) {
@@ -356,18 +367,18 @@ private fun SearchPane(vm: AppModel, a: Actions, overMap: Boolean) {
                     ResultRow(s) { vm.openStop(s.id, s) }
                     Hairline(16.dp)
                 }
-                if (!r.isNullOrEmpty()) item { Attribution(Modifier.padding(16.dp)) }
+                if (!r.isNullOrEmpty()) item { Attribution(a, Modifier.padding(16.dp)) }
             }
         } else if (!overMap) {
             Text("Search by stop name, 5-digit stop number or route, or pick a stop on the map.", Modifier.padding(16.dp), color = T.muted, fontSize = 15.sp, lineHeight = 21.sp)
             Spacer(Modifier.weight(1f))
-            Attribution(Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp))
+            Attribution(a, Modifier.windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(16.dp))
         }
     }
 }
 
 @Composable
-private fun SearchField(vm: AppModel, onBack: (() -> Unit)?, autoFocus: Boolean) {
+private fun SearchField(vm: AppModel, a: Actions, onBack: (() -> Unit)?, autoFocus: Boolean) {
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current // the Search key hides it so the results show (phones in landscape)
     if (autoFocus) LaunchedEffect(Unit) { focus.requestFocus() }
@@ -381,7 +392,10 @@ private fun SearchField(vm: AppModel, onBack: (() -> Unit)?, autoFocus: Boolean)
                 textStyle = TextStyle(fontFamily = Atkinson, fontSize = 17.sp, color = T.ink), cursorBrush = SolidColor(T.accent),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
         }
-        if (vm.query.isNotEmpty()) IconBtn(R.drawable.ic_close, "Clear") { vm.search("") } else Spacer(Modifier.width(12.dp))
+        // As the home screen (location off) the field is the only header, so it carries Feedback (SPEC "Feedback").
+        if (vm.query.isNotEmpty()) IconBtn(R.drawable.ic_close, "Clear") { vm.search("") }
+        else if (onBack == null) FeedbackBtn(a)
+        else Spacer(Modifier.width(12.dp))
     }
 }
 
@@ -411,7 +425,11 @@ private fun ResultRow(s: Stop, onClick: () -> Unit) = Row(Modifier.fillMaxWidth(
 
 @Composable
 private fun Ask(vm: AppModel, a: Actions) = Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom)).padding(horizontal = 24.dp)) {
-    Text("Raincity", Modifier.padding(top = 6.dp, bottom = 6.dp).heightIn(min = 48.dp).wrapContentHeight(), fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp)
+    Row(Modifier.padding(top = 6.dp, bottom = 6.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text("Raincity", Modifier.weight(1f), fontSize = 26.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp, maxLines = 1, softWrap = false,
+                autoSize = TextAutoSize.StepBased(14.sp, 26.sp, 1.sp)) // shrinks beside the header buttons at large font scales
+        Box(Modifier.offset(x = 12.dp)) { FeedbackBtn(a) } // icon lines up with the 24 dp margin, like the text
+    }
     Spacer(Modifier.weight(1f))
     LiveGlyph(T.accent, size = 28.dp)
     Spacer(Modifier.height(20.dp))
@@ -437,6 +455,22 @@ private fun IconBtn(icon: Int, desc: String, onClick: () -> Unit) =
     Box(Modifier.size(48.dp).clip(CircleShape).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
         Icon(painterResource(icon), desc, Modifier.size(24.dp), tint = T.ink)
     }
+
+/** A message at the top for 6 s (Android 13+ puts its clipboard preview at the bottom); a tap dismisses it early. */
+@Composable
+private fun Toast(t: ToastMessage, modifier: Modifier, dismiss: () -> Unit) {
+    // The text arrives after the node, so TalkBack hears a live-region change (a node that appears with its text already
+    // in is often skipped). 150 ms: Compose sends accessibility changes about every 100 ms.
+    var shown by remember(t.id) { mutableStateOf("") }
+    LaunchedEffect(t.id) { kotlinx.coroutines.delay(150); shown = t.text; kotlinx.coroutines.delay(6_000); dismiss() }
+    Text(shown, modifier.alpha(if (shown.isEmpty()) 0f else 1f).statusBarsPadding().padding(16.dp).widthIn(max = 560.dp)
+        .clip(RoundedCornerShape(12.dp)).background(T.ink) // No click node while invisible (a disabled one still takes the tap from the header under it)
+        .then(if (shown.isEmpty()) Modifier else Modifier.clickable(onClickLabel = "Dismiss", role = Role.Button, onClick = dismiss)).padding(horizontal = 16.dp, vertical = 12.dp)
+        .semantics { liveRegion = LiveRegionMode.Polite }, color = T.bg, fontSize = 15.sp, lineHeight = 20.sp)
+}
+
+@Composable
+private fun FeedbackBtn(a: Actions) = IconBtn(R.drawable.ic_feedback, "Send feedback", onClick = a.feedback)
 
 /** Current text style with tabular figures, for times. */
 @Composable

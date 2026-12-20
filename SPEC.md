@@ -89,6 +89,12 @@ Every stop/station for the map: `{version, stops: [[id, name, lat, lon, kind], .
 
 Two panes: list (Nearby, or search results) on the left at 380–420 px, map on the right showing the rider, nearby stops and the selected stop highlighted. Selecting a row selects the stop on the map and shows the Stop pane in place of the list, with back. State (selected stop, search text, scroll) survives rotation, folding and split view.
 
+### Feedback
+
+- *Send feedback* opens the system mail composer on a `mailto:` link to support@borodutch.com, percent-encoded, with the subject `Raincity Transit feedback (<platform> <version>)` (platform `iPhone`, `iPad`, `Android` or `Web`; the web app has no version, so `Raincity Transit feedback (Web)`). The body is two empty lines to write in, then `--` and one line each for `App` (name, platform, version and build), `System` (OS and version; on the web the browser and OS), `Device` (the hardware model, never the device's name; apps only) and `Language`. Nothing else: never the location, stops, searches or the page URL.
+- With no mail app (Android without an `ACTION_SENDTO` handler, iOS when `mailto:` doesn't open), the address, subject and details go on the clipboard and a toast says so. A web page can't tell whether a mail app took the link, so the web app follows it in place (a native mail app taking it doesn't unload the page; a web mail handler such as Gmail takes the tab) and always shows a toast that offers *Copy*.
+- Where: a speech-bubble *Send feedback* button in the Nearby header, left of the map button, in every window size (so the list column of a two-pane layout too); in the search field's empty trailing slot when the map + search screen is home (location off); in the header of the first-launch location screen (Android; on iOS that screen sits under the Nearby header); and a *Send feedback* link first in the attribution footer. The web app has it in the header on every screen and in the footer.
+
 ## Design
 
 - Calm, signage-like, high contrast. No emoji, no gradients, no cards-around-everything, no uppercase eyebrow labels, no drop-shadow stacks. Rows separated by hairlines. Generous 16 px side margins.
